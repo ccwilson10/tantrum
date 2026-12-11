@@ -15,6 +15,7 @@ class WordProsody:
     syllable_rate: float
     pause_before_ms: float
     peak_loudness_db: float = -100.0
+    rms_loudness_db: float | None = None
 
 
 @dataclass(frozen=True)
@@ -22,6 +23,10 @@ class FeatureTrack:
     times: NDArray[np.float64]
     db: NDArray[np.float64]
     pitch: NDArray[np.float64]
+
+
+_PITCH_HALF_WINDOW = 0.020
+_MAX_SYLLABLES_PER_SECOND = 8
 
 
 def yin(frames: NDArray[np.float64], sr: int) -> NDArray[np.float64]:
@@ -50,11 +55,9 @@ def yin(frames: NDArray[np.float64], sr: int) -> NDArray[np.float64]:
     return np.where(voiced, 12 * np.log2(hz / 440), np.nan)
 
 
-def extract(audio: np.ndarray, sr: int) -> FeatureTrack:
-    hop = round(sr * 0.010)
-    half_window = round(sr * 0.020)
-    padded = np.pad(audio.astype(np.float64), half_window)
-    frames = np.lib.stride_tricks.sliding_window_view(padded, 2 * half_window)[::hop]
+def _measure(
+    frames: NDArray[np.float64], sr: int, half_window: int
+) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
     db = np.empty(len(frames))
     pitch = np.empty(len(frames))
     rms_half = round(sr * 0.010)
@@ -63,25 +66,83 @@ def extract(audio: np.ndarray, sr: int) -> FeatureTrack:
         rms_energy = np.mean(block[:, half_window-rms_half:half_window+rms_half] ** 2, axis=1)
         db[start:start+len(block)] = 10 * np.log10(np.maximum(rms_energy, 1e-10))
         pitch[start:start+len(block)] = yin(block, sr)
-    return FeatureTrack(np.arange(len(frames), dtype=np.float64) * hop / sr, db, pitch)
+    return db, pitch
+
+
+class FeatureStream:
+    def __init__(self, sr: int) -> None:
+        self._sr = sr
+        self._hop = round(sr * 0.010)
+        self._half = round(sr * _PITCH_HALF_WINDOW)
+        self._buffer = np.zeros(self._half)
+        self._db: list[NDArray[np.float64]] = []
+        self._pitch: list[NDArray[np.float64]] = []
+
+    def add(self, audio: np.ndarray) -> None:
+        buffer = np.concatenate((self._buffer, audio))
+        width = 2 * self._half
+        if len(buffer) < width:
+            self._buffer = buffer
+            return
+        frames = np.lib.stride_tricks.sliding_window_view(buffer, width)[::self._hop]
+        db, pitch = _measure(frames, self._sr, self._half)
+        self._db.append(db)
+        self._pitch.append(pitch)
+        self._buffer = buffer[len(frames) * self._hop:].copy()
+
+    def finish(self) -> FeatureTrack:
+        self.add(np.zeros(self._half))
+        db = np.concatenate(self._db)
+        pitch = np.concatenate(self._pitch)
+        return FeatureTrack(np.arange(len(db), dtype=np.float64) * self._hop / self._sr, db, pitch)
+
+
+def extract(audio: np.ndarray, sr: int) -> FeatureTrack:
+    stream = FeatureStream(sr)
+    stream.add(audio)
+    return stream.finish()
 
 
 def align(track: FeatureTrack, words: list[Word]) -> list[WordProsody]:
     result = []
     previous_end: float | None = None
     for word in words:
+        pause = 0.0 if previous_end is None else 1000 * max(0, word.start - previous_end)
+        if word.end <= word.start:
+            result.append(WordProsody(-100, None, None, 0, pause))
+            continue
         first, last = track.times.searchsorted([word.start - 0.030, word.end + 0.030])
         db = track.db[first:last]
-        pitch = track.pitch[first:last]
+        core_start, core_end = track.times.searchsorted([word.start + 0.010, word.end - 0.010])
+        if core_start >= core_end:
+            core_start, core_end = track.times.searchsorted([word.start, word.end])
+            if core_start == core_end:
+                midpoint = (word.start + word.end) / 2
+                left = max(0, core_start - 1)
+                right = min(core_end, len(track.times) - 1)
+                core_start = left if midpoint - track.times[left] <= track.times[right] - midpoint else right
+                core_end = core_start + 1
+        core_db = track.db[core_start:core_end]
+        pitch_start, pitch_end = track.times.searchsorted(
+            [word.start + _PITCH_HALF_WINDOW, word.end - _PITCH_HALF_WINDOW]
+        )
+        pitch = track.pitch[pitch_start:pitch_end]
         pitch = pitch[np.isfinite(pitch)]
+        if not pitch.size:
+            core_start, core_end = track.times.searchsorted([word.start, word.end])
+            core_pitch = track.pitch[core_start:core_end]
+            pitch_level = core_pitch[np.isfinite(core_pitch)]
+        else:
+            pitch_level = pitch
         syllables = max(1, len(re.findall(r"[aeiouy]+", word.text.lower())))
         result.append(WordProsody(
             loudness_db=float(np.mean(db)) if db.size else -100,
             peak_loudness_db=float(np.max(db)) if db.size else -100,
-            f0_semitones=float(np.median(pitch)) if pitch.size else None,
-            f0_range=float(np.ptp(pitch)) if pitch.size else None,
-            syllable_rate=syllables / max(word.end - word.start, syllables / 12),
-            pause_before_ms=0.0 if previous_end is None else 1000 * max(0, word.start - previous_end),
+            rms_loudness_db=float(10 * np.log10(np.mean(10 ** (core_db / 10)))),
+            f0_semitones=float(np.median(pitch_level)) if pitch_level.size else None,
+            f0_range=float(np.ptp(pitch)) if pitch.size >= 5 else None,
+            syllable_rate=min(syllables / (word.end - word.start), _MAX_SYLLABLES_PER_SECOND),
+            pause_before_ms=pause,
         ))
         previous_end = word.end
     return result

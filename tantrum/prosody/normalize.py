@@ -10,6 +10,7 @@ from numpy.typing import NDArray
 from .features import WordProsody
 
 BASELINE_PATH = Path.home() / ".tantrum/baseline.json"
+_BASELINE_VERSION = 2
 _FLOORS = np.array([3.0, 1.0, 1.5, 2.0])
 Baseline = list[list[float | None]]
 
@@ -24,7 +25,8 @@ class Normalized:
 
 def _matrix(features: Sequence[WordProsody]) -> NDArray[np.float64]:
     return np.asarray([
-        [word.loudness_db, word.f0_semitones, word.f0_range, word.syllable_rate]
+        [word.rms_loudness_db if word.rms_loudness_db is not None else word.loudness_db,
+         word.f0_semitones, word.f0_range, word.syllable_rate]
         for word in features
     ], dtype=np.float64).reshape(-1, 4)
 
@@ -65,6 +67,11 @@ def read_baseline(path: Path = BASELINE_PATH) -> Baseline:
         data = json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
         return []
+    if isinstance(data, list):
+        return []
+    if not isinstance(data, dict) or data.get("version") != _BASELINE_VERSION:
+        raise ValueError(f"Invalid speaker baseline: {path}")
+    data = data.get("samples")
     if not isinstance(data, list) or any(
         not isinstance(row, list) or len(row) != 4
         or any(value is not None and (type(value) not in (int, float) or not np.isfinite(value))
@@ -83,7 +90,8 @@ def save_baseline(
     try:
         with NamedTemporaryFile(mode="w", dir=path.parent, encoding="utf-8", delete=False) as file:
             draft = Path(file.name)
-            json.dump((baseline + [sample])[-200:], file, allow_nan=False)
+            json.dump({"version": _BASELINE_VERSION, "samples": (baseline + [sample])[-200:]},
+                      file, allow_nan=False)
         draft.replace(path)
     finally:
         if draft is not None:

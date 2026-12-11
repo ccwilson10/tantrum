@@ -1,0 +1,68 @@
+{
+  "prompt": "please check every single yellow folder before making any other changes today",
+  "stressed_words": [],
+  "boost_db": 0,
+  "boost_semitones": 0,
+  "words": [
+    [
+      "please",
+      0.195375,
+      0.553625
+    ],
+    [
+      "check",
+      0.553625,
+      0.8711875
+    ],
+    [
+      "every",
+      0.8711875,
+      1.1966875
+    ],
+    [
+      "single",
+      1.1966875,
+      1.6266875
+    ],
+    [
+      "yellow",
+      1.6266875,
+      1.9161875
+    ],
+    [
+      "folder",
+      1.9161875,
+      2.3970625
+    ],
+    [
+      "before",
+      2.3970625,
+      2.8115625
+    ],
+    [
+      "making",
+      2.8115625,
+      3.1961875
+    ],
+    [
+      "any",
+      3.1961875,
+      3.5279375
+    ],
+    [
+      "other",
+      3.5279375,
+      3.8125625
+    ],
+    [
+      "changes",
+      3.8125625,
+      4.3481875
+    ],
+    [
+      "today",
+      4.3481875,
+      4.8134375
+    ]
+  ]
+}

@@ -1,6 +1,7 @@
-from dataclasses import replace
+from dataclasses import astuple, replace
 import json
 from pathlib import Path
+import wave
 
 import numpy as np
 import pytest
@@ -9,8 +10,9 @@ from tantrum.asr.base import Word
 from tantrum.cli import install_preamble
 from tantrum.config import Config
 from tantrum.fuse import Span, find_spans, tone_tags
+from tantrum.latency import measure_release
 from tantrum.pipeline import run
-from tantrum.prosody.features import WordProsody
+from tantrum.prosody.features import FeatureStream, WordProsody, align, extract
 from tantrum.prosody.normalize import normalize, read_baseline, save_baseline
 from tantrum.render import PREAMBLE, render_marked, render_plain
 from tantrum.sentiment.vader import Vader
@@ -52,6 +54,95 @@ def test_pitch_shift_only_raises_the_shifted_words() -> None:
     pitch = [word.pitch_level for word in result.normalized]
     assert pitch[2] == pytest.approx(7.02, abs=0.1)
     assert pitch[:2] + pitch[3:] == pytest.approx([0] * 7, abs=0.1)
+
+
+def test_pitch_movement_does_not_cross_word_boundaries() -> None:
+    audio, transcriber = tones(frequency=330)
+    features = align(extract(audio, SR), transcriber.words)
+    assert [feature.f0_range for feature in features[1:4]] == pytest.approx([0, 0, 0], abs=0.1)
+
+
+def test_quiet_short_word_does_not_inherit_loud_neighbors() -> None:
+    times = np.arange(SR // 2) / SR
+    start, end = 0.2005, 0.2195
+    quiet = (times >= start) & (times < end)
+    audio = (np.where(quiet, 0.02, 0.5) * np.sin(2 * np.pi * 220 * times)).astype(np.float32)
+    words = [
+        Word("loud", 0, start, 1, 0),
+        Word("a", start, end, 1, 0),
+        Word("neighbor", end, 0.5, 1, 0),
+    ]
+    left, short, right = [word.rms_loudness_db for word in align(extract(audio, SR), words)]
+    assert short < min(left, right) - 10
+
+
+@pytest.mark.parametrize(("start", "end", "center"), [(0.101, 0.106, 0.10), (0.104, 0.109, 0.11)])
+def test_voiced_word_between_frame_centers_uses_nearest_frame(start: float, end: float, center: float) -> None:
+    times = np.arange(SR // 4) / SR
+    audio = (np.where(times < 0.105, 0.1, 0.5) * np.sin(2 * np.pi * 220 * times)).astype(np.float32)
+    track = extract(audio, SR)
+    features, = align(track, [Word("a", start, end, 1, 0)])
+    assert features.rms_loudness_db == pytest.approx(track.db[track.times.searchsorted(center)])
+
+
+@pytest.mark.parametrize("target", ["yellow", "important", "printer"])
+def test_boosted_speech_marks_the_stressed_word_with_reference_timings(target: str) -> None:
+    directory = Path(__file__).parent / "fixtures/boosted"
+
+    def analyze(variant: str):
+        path = directory / f"{target}-{variant}"
+        labels = json.loads(path.with_suffix(".json").read_text())
+        words = [Word(text, start, end, 1, 0) for text, start, end in labels["words"]]
+        with wave.open(str(path.with_suffix(".wav")), "rb") as source:
+            assert source.getframerate() == SR
+            audio = np.frombuffer(source.readframes(source.getnframes()), dtype="<i2").astype(np.float32) / 32768
+        return run(audio, Config(), transcriber=FixedTranscriber(words)), labels
+
+    flat, _ = analyze("flat")
+    stressed, labels = analyze("stressed")
+    idx = [word.text for word in stressed.words].index(target)
+    assert stressed.intensity.index(max(stressed.intensity)) == idx
+    assert [span for span in stressed.spans if span.start_word <= idx <= span.end_word] == [Span(idx, idx, 3)]
+    assert not any(span.level >= 2 for span in flat.spans)
+    assert stressed.prosody[idx].rms_loudness_db - flat.prosody[idx].rms_loudness_db == pytest.approx(
+        labels["boost_db"], abs=1.5
+    )
+    assert stressed.prosody[idx].f0_semitones - flat.prosody[idx].f0_semitones == pytest.approx(
+        labels["boost_semitones"], abs=1.5
+    )
+
+
+def test_feature_stream_matches_batch_and_flushes_the_tail() -> None:
+    audio, transcriber = tones(gain=10 ** (12 / 20), frequency=330)
+    audio = audio[:-17]
+    stream = FeatureStream(SR)
+    for offset in range(0, len(audio), SR // 50):
+        stream.add(audio[offset:offset + SR // 50])
+    batch, streamed = extract(audio, SR), stream.finish()
+    np.testing.assert_array_equal(batch.times, streamed.times)
+    np.testing.assert_allclose(batch.db, streamed.db)
+    np.testing.assert_allclose(batch.pitch, streamed.pitch, equal_nan=True)
+    for expected, actual in zip(align(batch, transcriber.words), align(streamed, transcriber.words), strict=True):
+        assert astuple(actual) == pytest.approx(astuple(expected), abs=1e-12)
+
+
+def test_release_benchmark_feeds_the_final_frame_before_flush() -> None:
+    audio, transcriber = tones()
+    frames: list[int] = []
+
+    class Stream:
+        def add(self, frame: np.ndarray) -> None:
+            frames.append(len(frame))
+
+        def finish(self) -> list[Word]:
+            assert sum(frames) == len(audio)
+            assert set(frames) == {320}
+            return transcriber.words
+
+    timings = measure_release(audio, Stream(), Config(), Vader())
+    assert timings.keys() == {"ASR backlog", "ASR flush", "prosody backlog", "prosody tail",
+                              "align + finalize", "release-to-text"}
+    assert timings["release-to-text"] >= timings["ASR flush"]
 
 
 def words_for(text: str) -> list[Word]:
@@ -125,6 +216,8 @@ def test_speaker_baseline_blends_at_twenty_and_keeps_last_two_hundred(tmp_path: 
     assert read_baseline(path) == []
     save_baseline([quiet] * 200, [-18, None, None, 4], path)
     assert read_baseline(path) == [quiet] * 199 + [[-18, None, None, 4]]
+    path.write_text(json.dumps([quiet] * 20), encoding="utf-8")
+    assert read_baseline(path) == []
 
 
 def test_debug_includes_alignment_and_pause_and_short_audio_is_discarded() -> None:
