@@ -45,6 +45,13 @@ final class PipelineTests: XCTestCase {
         XCTAssertTrue(result.plain.hasPrefix(" !"))
     }
 
+    func testSentenceFinalPeriodDoesNotBlockEmphasisOrTone() {
+        let tokens = ["I", "hate", "that", "the", "login", "is", "still", "broken."]
+        let result = fixture(tokens, amplitude: { $0 == 7 ? 0.4 : 0.1 })
+        XCTAssertEqual(result.spans, [Span(start: 7, end: 7, level: 3)])
+        XCTAssertEqual(result.text, "[frustrated] I hate that the login is still ***BROKEN.*** [/]")
+    }
+
     func testPolaritySignsAndNegation() {
         for text in ["This is awesome!", "I absolutely love what you did", "That's not terrible"] {
             XCTAssertGreaterThan(Sentiment.score(text), 0, text)

@@ -129,7 +129,9 @@ public enum Pipeline {
     }
 
     private static func isCode(_ text: String) -> Bool {
-        if [".", "/", "_", "::", "()"].contains(where: { text.contains($0) }) { return true }
+        if ["/", "_", "::", "()"].contains(where: { text.contains($0) }) { return true }
+        let suffix = text.reversed().prefix { ".?!…\"'”’)]".contains($0) }
+        if text.dropLast(suffix.count).contains(".") { return true }
         return zip(text, text.dropFirst()).contains { $0.isLowercase && $1.isUppercase }
     }
 
