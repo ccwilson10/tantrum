@@ -8,8 +8,10 @@ import sys
 from time import perf_counter
 
 from .asr import load_transcriber
+from .asr.moonshine import MoonshineTranscriber
 from .capture import SAMPLE_RATE, decode
 from .config import Config
+from .latency import measure_release
 from .pipeline import run
 from .prosody.normalize import read_baseline, save_baseline, utterance_baseline
 from .render import PREAMBLE
@@ -51,6 +53,19 @@ def _bench(config: Config, runs: int) -> None:
     for stage, values in timings.items():
         if stage != "setup":
             print(f"{stage:>10} {median(values):8.2f} ms")
+    if not isinstance(transcriber, MoonshineTranscriber):
+        print("\nRelease-to-text unavailable: Whisper is a batch backend.")
+        return
+    release_timings: dict[str, list[float]] = {}
+    for _ in range(runs):
+        with transcriber.stream(SAMPLE_RATE) as stream:
+            sample_timings = measure_release(audio, stream, config, polarity)
+        for stage, value in sample_timings.items():
+            release_timings.setdefault(stage, []).append(value)
+    print(f"\nSimulated 20 ms stream • median of {runs} runs • paste not measured")
+    for stage, values in release_timings.items():
+        print(f"{stage:>16} {median(values):8.2f} ms")
+    print("10 ms target includes actual hotkey and paste; this is processing only.")
 
 
 def main(argv: Sequence[str] | None = None) -> int:

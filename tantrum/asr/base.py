@@ -19,6 +19,12 @@ class Transcriber(Protocol):
     def transcribe(self, audio: np.ndarray, sr: int) -> list[Word]: ...
 
 
+class WordStream(Protocol):
+    def add(self, frame: np.ndarray) -> None: ...
+
+    def finish(self) -> list[Word]: ...
+
+
 def sentence_words(timed_words: Iterable[tuple[str, float, float, float]]) -> list[Word]:
     words = []
     sentence = 0

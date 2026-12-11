@@ -1,0 +1,70 @@
+{
+  "prompt": "we should test the most important feature again before shipping this update",
+  "stressed_words": [
+    "important"
+  ],
+  "boost_db": 9,
+  "boost_semitones": 5,
+  "words": [
+    [
+      "we",
+      0.22175,
+      0.3905
+    ],
+    [
+      "should",
+      0.3905,
+      0.6783125
+    ],
+    [
+      "test",
+      0.6783125,
+      1.0881875
+    ],
+    [
+      "the",
+      1.0881875,
+      1.157875
+    ],
+    [
+      "most",
+      1.157875,
+      1.553125
+    ],
+    [
+      "important",
+      1.553125,
+      2.0593125
+    ],
+    [
+      "feature",
+      2.0593125,
+      2.5485
+    ],
+    [
+      "again",
+      2.5485,
+      2.8488125
+    ],
+    [
+      "before",
+      2.8488125,
+      3.2600625
+    ],
+    [
+      "shipping",
+      3.2600625,
+      3.690125
+    ],
+    [
+      "this",
+      3.690125,
+      3.8646875
+    ],
+    [
+      "update",
+      3.8646875,
+      4.4291875
+    ]
+  ]
+}
