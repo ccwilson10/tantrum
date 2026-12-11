@@ -1,0 +1,146 @@
+from dataclasses import replace
+import json
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from tantrum.asr.base import Word
+from tantrum.cli import install_preamble
+from tantrum.config import Config
+from tantrum.fuse import Span, find_spans, tone_tags
+from tantrum.pipeline import run
+from tantrum.prosody.features import WordProsody
+from tantrum.prosody.normalize import normalize, read_baseline, save_baseline
+from tantrum.render import PREAMBLE, render_marked, render_plain
+from tantrum.sentiment.vader import Vader
+
+SR = 16000
+
+
+class FixedTranscriber:
+    def __init__(self, words: list[Word]) -> None:
+        self.words = words
+
+    def transcribe(self, audio: np.ndarray, sr: int) -> list[Word]:
+        assert sr == SR
+        return self.words
+
+
+def tones(*, frequency: float = 220, gain: float = 1) -> tuple[np.ndarray, FixedTranscriber]:
+    times = np.arange(SR * 2) / SR
+    stressed = (times >= 0.5) & (times < 0.75)
+    phase = np.cumsum(np.where(stressed, frequency, 220)) * (2 * np.pi / SR)
+    audio = (0.1 * np.where(stressed, gain, 1) * np.sin(phase)).astype(np.float32)
+    words = [
+        Word(text, idx * 0.25, (idx + 1) * 0.25, 1, 0)
+        for idx, text in enumerate("one two three four five six ten twelve".split())
+    ]
+    return audio, FixedTranscriber(words)
+
+
+def test_twelve_db_tone_produces_exactly_one_span() -> None:
+    audio, transcriber = tones(gain=10 ** (12 / 20))
+    result = run(audio, Config(), transcriber=transcriber)
+    assert [(span.start_word, span.end_word) for span in result.spans] == [(2, 2)]
+    assert result.prosody[2].peak_loudness_db - result.prosody[0].peak_loudness_db == pytest.approx(12)
+
+
+def test_pitch_shift_only_raises_the_shifted_words() -> None:
+    audio, transcriber = tones(frequency=330)
+    result = run(audio, Config(), transcriber=transcriber)
+    pitch = [word.pitch_level for word in result.normalized]
+    assert pitch[2] == pytest.approx(7.02, abs=0.1)
+    assert pitch[:2] + pitch[3:] == pytest.approx([0] * 7, abs=0.1)
+
+
+def words_for(text: str) -> list[Word]:
+    return [Word(token, idx, idx + 0.2, 1, 0) for idx, token in enumerate(text.split())]
+
+
+def test_renderer_preserves_code_and_escapes_asterisks() -> None:
+    words = words_for("/help auth_service.py getUser() use Foo::bar or camelCase *now*")
+    spans = [Span(0, 7, 3)]
+    assert render_marked(words, spans, {}, [False] * len(words), False) == (
+        r" /help auth_service.py getUser() ***USE*** Foo::bar ***OR*** camelCase ***\*NOW\****"
+    )
+    assert render_plain(words).endswith("camelCase *now*")
+    assert render_plain(words_for("!command now")) == " !command now"
+    assert render_marked(words_for("#command now"), [], {}, [False, False], False) == " #command now"
+
+
+def test_budget_prefers_strong_words_and_bridges_only_with_room() -> None:
+    words = words_for("a b c d e f g h")
+    scores = [0, 3, 0, 2, 1.1, 0, 0, 0]
+    assert find_spans(words, scores, [False] * 8, Config()) == [Span(1, 1, 3), Span(3, 3, 2)]
+    assert find_spans(words, scores, [False] * 8, replace(Config(), max_marked_fraction=0.5)) == [
+        Span(1, 4, 3)
+    ]
+    assert find_spans(words, [2] * 8, [False] * 8, Config()) == []
+    assert find_spans(words[:3], [3, 0, 0], [False] * 3, Config()) == []
+
+
+@pytest.mark.parametrize(("sentence", "sign"), [
+    ("I love how wonderful this is!", 1),
+    ("This is awful and I hate it.", -1),
+    ("The file is in the folder.", 0),
+])
+def test_vader_sign(sentence: str, sign: int) -> None:
+    assert np.sign(Vader().score([sentence])[0]) == sign
+
+
+def test_tone_tags_require_polarity_and_strong_emphasis() -> None:
+    words = [
+        Word("awful", 0, 0.5, 1, 0),
+        Word("love", 1.5, 2, 1, 1),
+        Word("great", 2, 2.5, 1, 2),
+    ]
+    spans = [Span(0, 0, 2), Span(1, 1, 3), Span(2, 2, 1)]
+    tags = tone_tags(words, spans, [-0.4, 0.4, 0.8], Config())
+    assert tags == {0: "frustrated", 1: "excited"}
+    assert render_marked(words, spans, tags, [False, True, False], False) == (
+        "[frustrated] **awful** [/] … [excited] ***LOVE*** [/] *great*"
+    )
+
+
+def test_tone_tags_are_opt_in(tmp_path: Path) -> None:
+    audio, transcriber = tones(gain=10 ** (12 / 20))
+    transcriber.words[2] = replace(transcriber.words[2], text="hate")
+    default = run(audio, Config(), transcriber=transcriber)
+    assert default.sentence_polarity[0] < -0.4
+    assert default.tags == {}
+    path = tmp_path / "config.toml"
+    path.write_text("tags = true\n", encoding="utf-8")
+    enabled = run(audio, Config.load(path), transcriber=transcriber)
+    assert enabled.tags == {0: "frustrated"}
+    assert "[frustrated]" in enabled.text
+
+
+def test_speaker_baseline_blends_at_twenty_and_keeps_last_two_hundred(tmp_path: Path) -> None:
+    word = WordProsody(-18, None, None, 4, 0)
+    quiet = [-30, None, None, 4]
+    assert normalize([word], [quiet] * 19)[0].loudness == 0
+    assert normalize([word], [quiet] * 20)[0].loudness == 2
+    path = tmp_path / "baseline.json"
+    assert read_baseline(path) == []
+    save_baseline([quiet] * 200, [-18, None, None, 4], path)
+    assert read_baseline(path) == [quiet] * 199 + [[-18, None, None, 4]]
+
+
+def test_debug_includes_alignment_and_pause_and_short_audio_is_discarded() -> None:
+    words = [Word("hello", 0, 0.4, 1, 0), Word("again", 1.2, 1.5, 1, 0)]
+    config = Config(mode="debug")
+    result = run(np.zeros(2 * SR), config, transcriber=FixedTranscriber(words))
+    debug = json.loads(result.text)
+    assert debug["words"][1]["start"] == 1.2
+    assert debug["prosody"][1]["pause_before_ms"] == pytest.approx(800)
+    assert debug["marked"] == "hello … again"
+    assert json.loads(run(np.zeros(SR // 4), config).text)["words"] == []
+
+
+def test_init_preserves_content_and_is_idempotent(tmp_path: Path) -> None:
+    path = tmp_path / "AGENTS.md"
+    path.write_text("# Existing\n", encoding="utf-8")
+    assert install_preamble(path)
+    assert not install_preamble(path)
+    assert path.read_text(encoding="utf-8") == f"# Existing\n\n{PREAMBLE}\n"
