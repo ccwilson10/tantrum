@@ -114,10 +114,15 @@ def align(track: FeatureTrack, words: list[Word]) -> list[WordProsody]:
         first, last = track.times.searchsorted([word.start - 0.030, word.end + 0.030])
         db = track.db[first:last]
         core_start, core_end = track.times.searchsorted([word.start + 0.010, word.end - 0.010])
+        if core_start >= core_end:
+            core_start, core_end = track.times.searchsorted([word.start, word.end])
+            if core_start == core_end:
+                midpoint = (word.start + word.end) / 2
+                left = max(0, core_start - 1)
+                right = min(core_end, len(track.times) - 1)
+                core_start = left if midpoint - track.times[left] <= track.times[right] - midpoint else right
+                core_end = core_start + 1
         core_db = track.db[core_start:core_end]
-        if not core_db.size:
-            word_start, word_end = track.times.searchsorted([word.start, word.end])
-            core_db = track.db[word_start:word_end]
         pitch_start, pitch_end = track.times.searchsorted(
             [word.start + _PITCH_HALF_WINDOW, word.end - _PITCH_HALF_WINDOW]
         )
@@ -133,7 +138,7 @@ def align(track: FeatureTrack, words: list[Word]) -> list[WordProsody]:
         result.append(WordProsody(
             loudness_db=float(np.mean(db)) if db.size else -100,
             peak_loudness_db=float(np.max(db)) if db.size else -100,
-            rms_loudness_db=float(10 * np.log10(np.mean(10 ** (core_db / 10)))) if core_db.size else -100,
+            rms_loudness_db=float(10 * np.log10(np.mean(10 ** (core_db / 10)))),
             f0_semitones=float(np.median(pitch_level)) if pitch_level.size else None,
             f0_range=float(np.ptp(pitch)) if pitch.size >= 5 else None,
             syllable_rate=min(syllables / (word.end - word.start), _MAX_SYLLABLES_PER_SECOND),

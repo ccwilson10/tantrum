@@ -76,6 +76,15 @@ def test_quiet_short_word_does_not_inherit_loud_neighbors() -> None:
     assert short < min(left, right) - 10
 
 
+@pytest.mark.parametrize(("start", "end", "center"), [(0.101, 0.106, 0.10), (0.104, 0.109, 0.11)])
+def test_voiced_word_between_frame_centers_uses_nearest_frame(start: float, end: float, center: float) -> None:
+    times = np.arange(SR // 4) / SR
+    audio = (np.where(times < 0.105, 0.1, 0.5) * np.sin(2 * np.pi * 220 * times)).astype(np.float32)
+    track = extract(audio, SR)
+    features, = align(track, [Word("a", start, end, 1, 0)])
+    assert features.rms_loudness_db == pytest.approx(track.db[track.times.searchsorted(center)])
+
+
 @pytest.mark.parametrize("target", ["yellow", "important", "printer"])
 def test_boosted_speech_marks_the_stressed_word_with_reference_timings(target: str) -> None:
     directory = Path(__file__).parent / "fixtures/boosted"
