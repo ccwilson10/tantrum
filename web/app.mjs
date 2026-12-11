@@ -129,7 +129,7 @@ function cleanup(session) {
 
 function finishVoice(session) {
   if (session.cleaned) return;
-  if (session.segments.length && !session.cancelled) {
+  if (session.segments.length && !session.cancelled && !session.error) {
     words = estimateEmphasis(session.segments, session.samples);
     transcript.value = words.map(word => word.before + word.text).join('').trim();
     tone.value = '';
