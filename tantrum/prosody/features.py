@@ -116,7 +116,8 @@ def align(track: FeatureTrack, words: list[Word]) -> list[WordProsody]:
         core_start, core_end = track.times.searchsorted([word.start + 0.010, word.end - 0.010])
         core_db = track.db[core_start:core_end]
         if not core_db.size:
-            core_db = db
+            word_start, word_end = track.times.searchsorted([word.start, word.end])
+            core_db = track.db[word_start:word_end]
         pitch_start, pitch_end = track.times.searchsorted(
             [word.start + _PITCH_HALF_WINDOW, word.end - _PITCH_HALF_WINDOW]
         )

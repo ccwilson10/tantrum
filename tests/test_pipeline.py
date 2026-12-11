@@ -62,6 +62,20 @@ def test_pitch_movement_does_not_cross_word_boundaries() -> None:
     assert [feature.f0_range for feature in features[1:4]] == pytest.approx([0, 0, 0], abs=0.1)
 
 
+def test_quiet_short_word_does_not_inherit_loud_neighbors() -> None:
+    times = np.arange(SR // 2) / SR
+    start, end = 0.2005, 0.2195
+    quiet = (times >= start) & (times < end)
+    audio = (np.where(quiet, 0.02, 0.5) * np.sin(2 * np.pi * 220 * times)).astype(np.float32)
+    words = [
+        Word("loud", 0, start, 1, 0),
+        Word("a", start, end, 1, 0),
+        Word("neighbor", end, 0.5, 1, 0),
+    ]
+    left, short, right = [word.rms_loudness_db for word in align(extract(audio, SR), words)]
+    assert short < min(left, right) - 10
+
+
 @pytest.mark.parametrize("target", ["yellow", "important", "printer"])
 def test_boosted_speech_marks_the_stressed_word_with_reference_timings(target: str) -> None:
     directory = Path(__file__).parent / "fixtures/boosted"
