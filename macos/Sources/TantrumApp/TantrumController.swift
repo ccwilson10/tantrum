@@ -383,17 +383,20 @@ final class TantrumController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         NSApp.activate(ignoringOtherApps: true)
         guard panel.runModal() == .OK, let folder = panel.url else { return }
         let fs = FileManager.default
-        let candidates = ["CLAUDE.md", "AGENTS.md", ".cursorrules"].map { folder.appendingPathComponent($0) }
-        let existing = candidates.first { fs.fileExists(atPath: $0.path) }
-        let file = existing ?? candidates[1]
+        let fallback = folder.appendingPathComponent("AGENTS.md")
+        let candidates = [folder.appendingPathComponent("CLAUDE.md"), fallback,
+                          folder.appendingPathComponent(".cursorrules")]
+        let existing = candidates.first { candidate in
+            let attrs = try? fs.attributesOfItem(atPath: candidate.path)
+            return (attrs?[.type] as? FileAttributeType) == .typeRegular && fs.isWritableFile(atPath: candidate.path)
+        }
+        guard existing != nil || (!fs.fileExists(atPath: fallback.path) &&
+              (try? fs.destinationOfSymbolicLink(atPath: fallback.path)) == nil) else {
+            toast("No writable project instructions file was found.")
+            return
+        }
+        let file = existing ?? fallback
         do {
-            if let existing {
-                let values = try existing.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
-                guard values.isRegularFile == true, values.isSymbolicLink != true else {
-                    toast("The project's instructions must be a regular file.")
-                    return
-                }
-            }
             let current = try existing.map { try String(contentsOf: $0, encoding: .utf8) } ?? ""
             if current.contains(Self.preamble) {
                 toast("\(file.lastPathComponent) already has the Tantrum preamble.")
