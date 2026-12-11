@@ -21,15 +21,18 @@ final class Paste {
 
         clipboard.clearContents()
         guard clipboard.setString(output, forType: .string) else { return "Could not write to the clipboard." }
-        guard let previous, let source = CGEventSource(stateID: .combinedSessionState),
+        guard let previous, let pid = target?.processIdentifier,
+              let source = CGEventSource(stateID: .combinedSessionState),
               let down = CGEvent(keyboardEventSource: source, virtualKey: CGKeyCode(kVK_ANSI_V), keyDown: true),
               let up = CGEvent(keyboardEventSource: source, virtualKey: CGKeyCode(kVK_ANSI_V), keyDown: false)
         else { return "Copied to clipboard. Press ⌘V where you want the text." }
-        pending = (previous, clipboard.changeCount)
         down.flags = .maskCommand
         up.flags = .maskCommand
-        down.post(tap: .cghidEventTap)
-        up.post(tap: .cghidEventTap)
+        guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid, !IsSecureEventInputEnabled()
+        else { return "Copied to clipboard. Press ⌘V where you want the text." }
+        pending = (previous, clipboard.changeCount)
+        down.postToPid(pid)
+        up.postToPid(pid)
 
         let restore = DispatchWorkItem { [weak self] in self?.restore() }
         restoration = restore
