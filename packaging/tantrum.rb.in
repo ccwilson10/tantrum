@@ -9,7 +9,7 @@ cask "tantrum" do
 
   auto_updates true
 
-  depends_on macos: ">= :@MACOS_CODENAME@"
+  depends_on macos: :@MACOS_CODENAME@
 
   app "Tantrum.app"
 end
