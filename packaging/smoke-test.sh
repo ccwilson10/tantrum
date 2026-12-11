@@ -58,3 +58,18 @@ assert enclosure.get("length") == str(len(b"fake-image"))
 assert enclosure.get(f"{{{ns['sparkle']}}}edSignature") == "0" * 86 + "=="
 PY
 echo "PASS: appcast XML renders the expected update with a stub Sparkle signer."
+
+sha=$(printf '%064d' 0)
+cask=$(bash "$script_dir/render-cask.sh" 1.2.3 "$sha" "$GITHUB_REPO" 13.0)
+[[ $cask == *'depends_on macos: ">= :ventura"'* ]]
+[[ $cask == *'version "1.2.3"'* ]]
+[[ $cask == *"sha256 \"$sha\""* ]]
+[[ $cask == *"github.com/$GITHUB_REPO/releases/"* ]]
+[[ $cask != *@MACOS_CODENAME@* ]]
+cask=$(bash "$script_dir/render-cask.sh" 1.2.3 "$sha" "$GITHUB_REPO" 14.0.0)
+[[ $cask == *'depends_on macos: ">= :sonoma"'* ]]
+if bash "$script_dir/render-cask.sh" 1.2.3 "$sha" "$GITHUB_REPO" 14.1 >/dev/null 2>&1; then
+  echo "Cask must not round a macOS patch minimum down to its major release." >&2
+  exit 1
+fi
+echo "PASS: cask derives its minimum macOS codename and rejects unsupported minima."

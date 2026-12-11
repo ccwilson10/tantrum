@@ -118,8 +118,7 @@ filename="Tantrum-$version.dmg"
 (cd -- "$out_dir" && shasum -a 256 "$filename" > "$filename.sha256")
 read -r sha256 _ < "$dmg.sha256"
 [[ $sha256 =~ ^[a-f0-9]{64}$ ]] || die "Could not read SHA-256."
-sed -e "s|@VERSION@|$version|g" -e "s|@SHA256@|$sha256|g" \
-    -e "s|@REPO@|$repo|g" "$script_dir/tantrum.rb.in" > "$cask"
+bash "$script_dir/render-cask.sh" "$version" "$sha256" "$repo" "$min_system" > "$cask"
 "$script_dir/generate-appcast.sh" "$version" "$build" "$min_system" "$dmg" "$appcast"
 
 gh release create "$tag" "$dmg" "$dmg.sha256" "$appcast" \
