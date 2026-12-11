@@ -1,0 +1,13 @@
+cask "tantrum" do
+  version "@VERSION@"
+  sha256 "@SHA256@"
+
+  url "https://github.com/@REPO@/releases/download/v#{version}/Tantrum-#{version}.dmg"
+  name "Tantrum"
+  desc "Push-to-talk dictation with Markdown emphasis"
+  homepage "https://github.com/@REPO@"
+
+  auto_updates true
+
+  app "Tantrum.app"
+end
