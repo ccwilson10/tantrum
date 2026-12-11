@@ -12,13 +12,13 @@ Push-to-talk dictation that keeps the emphasis in your voice. Hold a hotkey, spe
 
 The DMG and Homebrew instructions apply once the first macOS release and tap are published. If no release is listed, use the source instructions below.
 
-- **DMG:** Download `Tantrum-X.Y.Z.dmg` from GitHub Releases, drag Tantrum to Applications, and open it from there. The release is intended to be signed and notarized, with no separate model download.
+- **DMG:** Download `Tantrum-X.Y.Z.dmg` from GitHub Releases, drag Tantrum to Applications, and open it from there. The release is intended to be signed and notarized. Native dictation requires English on-device speech recognition to be available on your Mac.
 - **Homebrew:** Once the tap is live, run `brew install --cask ccwilson10/tantrum/tantrum`.
-- **From source:** See [CONTRIBUTING.md](CONTRIBUTING.md) for the native build and the Python reference CLI.
+- **From source:** See [CONTRIBUTING.md](CONTRIBUTING.md) for the native build and the Python reference CLI. The CLI transcribes local files; it is not a push-to-talk app.
 
 ## Quickstart
 
-1. Open Tantrum from Applications and allow microphone access. Accessibility access is optional and enables automatic paste.
+1. Open Tantrum from Applications and allow Microphone and Speech Recognition access. Accessibility access is optional and enables automatic paste.
 2. Focus a text field. Hold **⌥ Space**, say “the login test is **still failing**” with extra stress on the last words, then release.
 3. Review the text before sending it. If auto-paste is unavailable, use **⌘V** to paste from the clipboard.
 
@@ -26,7 +26,7 @@ Use plain mode if you want unmarked text. Marked mode uses Markdown emphasis for
 
 ## How it works
 
-Speech recognition and lightweight measurements of loudness, pitch, and timing run while you speak. Tantrum lines the measurements up with word timestamps, scores text polarity separately, then renders the result. See the [architecture](docs/architecture.md) and [FAQ](docs/faq.md).
+Tantrum lines up word timestamps with measurements of loudness, pitch, and timing, then renders the result. Tone tagging is optional in the Python CLI. See the [architecture](docs/architecture.md) and [FAQ](docs/faq.md).
 
 ## Privacy
 

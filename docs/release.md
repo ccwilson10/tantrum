@@ -24,6 +24,8 @@ git push origin refs/tags/v0.1.0
 
 The default Xcode project path is `macos/Tantrum.xcodeproj` with scheme `Tantrum`. Override them with `XCODE_PROJECT` and `XCODE_SCHEME`, or set `APP_BUNDLE_PATH` to a universal, release-ready app built from the tagged source. Use `RELEASE_OUTPUT_DIR` to pick a new output directory (default `dist/vX.Y.Z`), preferably outside the checkout if keeping builds for later. For testing a fork, set `GITHUB_REPO=owner/repo` and update the built app's feed URL to match.
 
+The initial native project uses Swift Package Manager, not an Xcode project. Its `(cd macos && bash bundle.sh --universal)` command produces a local app at `macos/dist/Tantrum.app`; use the absolute path to a release-ready bundle as `APP_BUNDLE_PATH`. The local bundle is ad-hoc signed and does not include Sparkle. Integrating Sparkle and setting the two public updater keys above are release prerequisites; the packaging script does not add the framework.
+
 Dry-run is read-only, works on Linux, and doesn't check credentials or create a tag. The real run checks out nothing: it requires a clean checkout at the tag, signs the app and DMG, submits the DMG to Apple, staples and verifies the ticket, hashes the final DMG, and signs the appcast enclosure with Sparkle. It creates a **draft** GitHub release with the DMG, checksum and single-item full-update appcast. The generated tap cask is at `Casks/tantrum.rb` under the output directory. If notarization fails, inspect `notary-result.json` there and request the details with `xcrun notarytool log` and the submission ID.
 
 ## Verify and publish

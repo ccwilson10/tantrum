@@ -7,31 +7,32 @@ Start with one lane and keep pull requests focused. See [architecture](docs/arch
 | Lane | Where to look |
 | --- | --- |
 | Reference pipeline and command line | `tantrum/`, `tests/` |
-| Native menu-bar app | macOS project and its build instructions |
-| Web demo | Web app and its local setup instructions |
-| Evaluation | Fixture tests under `tests/fixtures/`; benchmark and evaluation tooling |
+| Native menu-bar app | `macos/` when the native component is present |
+| Web demo | `web/` when the demo component is present |
+| Evaluation | `tests/fixtures/` for reference clips and scoring; `evals/` when the evaluation component is present |
 | Docs and distribution | `README.md`, `CONTRIBUTING.md`, `docs/`, `packaging/` |
 
 For the app, demo, or evaluation tooling, use the component's own instructions where they differ from the reference CLI below.
 
 ## Reference CLI setup
 
-Clone the repository, then run from its root with Python 3.11+:
+Clone the repository, install FFmpeg and make sure `ffmpeg` is on PATH, then run from the root with Python 3.11+:
 
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install -e .
-python -m pip install pytest
+python -m pip install -e '.[moonshine,test]'
 python -m pytest
-tantrum file /path/to/clip.wav --mode marked
+tantrum file tantrum/sample.wav --mode marked --no-baseline
 ```
 
-Use a local, consented recording or a checked-in fixture. Run `tantrum bench` for pipeline timing where supported; record the machine and command when comparing results.
+Moonshine is the default backend and may download its model on first use. To use Whisper instead, install `'.[whisper,test]'` and pass `--asr whisper` to `file` or `bench`. Use `--tags` to opt into tone tags, and `tantrum init --stdout` to print the agent preamble without editing a project file. The `listen` command is not implemented in the file reference build.
+
+Use a local, consented recording or a checked-in fixture. Run `tantrum bench` for batch pipeline timing and `python tests/fixtures/evaluate.py` for fixture stress precision and recall. Record the machine, backend, and command when comparing results; the batch benchmark does not measure release-to-paste latency.
 
 ## Native app setup
 
-Use a Mac and the version of Xcode required by the native project. Open the native project, build its app target in Debug, and launch it locally. Follow that project's setup instructions for its speech assets and tests. Developer ID signing and notarization are required for public distribution, not for exercising a local Debug build.
+When the native component is present, use macOS 13 or later and Xcode command-line tools. Run `cd macos`, `swift test`, then `bash bundle.sh` and `open dist/Tantrum.app`. Follow `macos/README.md` for speech availability and permissions. Developer ID signing and notarization are required for public distribution, not for a local build.
 
 ## Pull requests
 

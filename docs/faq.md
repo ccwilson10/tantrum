@@ -8,6 +8,6 @@
 
 **Can it tell if I'm angry or sarcastic?** No. Tags such as `[frustrated]` reflect high intensity plus text polarity; they aren't judgments about the speaker. Sarcasm, quiet anger, and dialect or language coverage beyond the initial English scope are not promised.
 
-**Do I need an internet connection?** The native release is designed to include what it needs for dictation. Downloading the app or checking for updates uses the network. Installing a development environment can involve additional downloads.
+**Do I need an internet connection?** Native dictation requires the Mac's English on-device speech recognition to be available; it does not fall back to network recognition. Downloading the app, fetching a model for the Python CLI on first use, or checking for app updates uses the network.
 
 **What platforms does it ship on?** The desktop release starts with macOS; use the compatibility notes attached to the DMG. The Python reference CLI is for development, not an equivalent desktop installer.
