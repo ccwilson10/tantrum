@@ -13,7 +13,7 @@ export function tokenize(text) {
 export function protectedToken(text) {
   // Ignore terminal punctuation; preserve identifiers, paths, calls, and camelCase.
   const bare = text.replace(/[.,!?;:]+$/, '');
-  return /[./_()]|::|[a-z][A-Z]/.test(bare) || text.startsWith('/');
+  return /[.\/_()\\]|::|[a-z][A-Z]/.test(bare) || text.startsWith('/');
 }
 
 export function markingBudget(words) { return Math.floor(words.length * MARKING_FRACTION); }

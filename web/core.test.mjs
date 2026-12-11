@@ -19,7 +19,7 @@ test('code tokens and literal asterisks survive rendering without HTML interpret
   assert.ok(output.includes('auth_service.py getUser() src/auth.js foo::bar'));
   assert.ok(output.includes('<script>'));
   assert.ok(output.includes('\\*literal\\*'));
-  for (const token of ['auth_service.py', 'getUser()', 'src/auth.js', 'foo::bar', 'camelCase.', '/tmp', 'v1.0']) assert.equal(protectedToken(token), true);
+  for (const token of ['auth_service.py', 'getUser()', 'src/auth.js', 'foo::bar', 'camelCase.', '/tmp', 'v1.0', 'C:\\Windows', '\\\\server\\share']) assert.equal(protectedToken(token), true);
   assert.equal(protectedToken('yesterday.'), false);
 });
 
