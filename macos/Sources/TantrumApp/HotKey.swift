@@ -52,14 +52,14 @@ final class HotKey {
                 var id = EventHotKeyID()
                 let status = GetEventParameter(event, EventParamName(kEventParamDirectObject),
                                                EventParamType(typeEventHotKeyID), nil,
-                                               UInt32(MemoryLayout<EventHotKeyID>.size), nil, &id)
+                                               MemoryLayout<EventHotKeyID>.size, nil, &id)
                 guard status == noErr, id.signature == HotKey.id.signature, id.id == HotKey.id.id else {
                     return OSStatus(eventNotHandledErr)
                 }
                 let receiver = Unmanaged<HotKey>.fromOpaque(context).takeUnretainedValue()
                 receiver.changed?(GetEventKind(event) == UInt32(kEventHotKeyPressed))
                 return noErr
-            }, UInt32($0.count), $0.baseAddress, Unmanaged.passUnretained(self).toOpaque(), &handler)
+            }, $0.count, $0.baseAddress, Unmanaged.passUnretained(self).toOpaque(), &handler)
         }
     }
 
