@@ -28,8 +28,7 @@ export function renderMarkdown(words, tone = '') {
     if (!word.level) { output += word.text.replaceAll('*', '\\*'); index++; continue; }
     let end = index + 1;
     let level = word.level;
-    while (end < safe.length && safe[end].level && !safe[end].before.includes('\n')) {
-      level = Math.max(level, safe[end].level);
+    while (end < safe.length && safe[end].level === level && !safe[end].before.includes('\n')) {
       end++;
     }
     let phrase = safe.slice(index, end).map((item, offset) => (offset ? item.before : '') + item.text.replaceAll('*', '\\*')).join('');

@@ -39,6 +39,12 @@ test('punctuation stays outside marks and line breaks are preserved', () => {
   assert.equal(renderMarkdown(words), 'Please fix this\n***NOW***!');
 });
 
+test('adjacent words keep their individually selected emphasis levels', () => {
+  const words = tokenize('Please really fix this test for me now');
+  words[1].level = 1; words[2].level = 3;
+  assert.equal(renderMarkdown(words), 'Please *really* ***FIX*** this test for me now');
+});
+
 test('relative loudness detects a loud word, not a uniformly loud utterance', () => {
   const segment = [{ text: 'please fix the broken login test right now', start: 0, end: 8 }];
   const samples = Array.from({ length: 80 }, (_, i) => ({ time: i / 10, db: i >= 30 && i < 40 ? -12 : -36 }));
