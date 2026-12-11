@@ -45,6 +45,12 @@ test('adjacent words keep their individually selected emphasis levels', () => {
   assert.equal(renderMarkdown(words), 'Please *really* ***FIX*** this test for me now');
 });
 
+test('standalone punctuation cannot produce empty emphasis delimiters', () => {
+  const words = tokenize('Please pause ... then fix this test now'); words[2].level = 2;
+  assert.equal(renderMarkdown(words), 'Please pause ... then fix this test now');
+  for (const token of ['...', '…', '!', '**', '—']) assert.equal(protectedToken(token), true);
+});
+
 test('relative loudness detects a loud word, not a uniformly loud utterance', () => {
   const segment = [{ text: 'please fix the broken login test right now', start: 0, end: 8 }];
   const samples = Array.from({ length: 80 }, (_, i) => ({ time: i / 10, db: i >= 30 && i < 40 ? -12 : -36 }));
