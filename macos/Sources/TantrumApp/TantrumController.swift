@@ -98,7 +98,8 @@ final class TantrumController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         output.submenu = modes
         menu.addItem(output)
         let login = add("Launch at login", #selector(toggleLogin))
-        login.state = SMAppService.mainApp.status == .enabled ? .on : .off
+        let loginStatus = SMAppService.mainApp.status
+        login.state = loginStatus == .requiresApproval ? .mixed : (isLoginRegistered(loginStatus) ? .on : .off)
         menu.addItem(.separator())
         add("Copy preamble", #selector(copyPreamble))
         add("Add to this project…", #selector(addPreamble))
@@ -350,11 +351,19 @@ final class TantrumController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
+    private func isLoginRegistered(_ status: SMAppService.Status) -> Bool {
+        status == .enabled || status == .requiresApproval
+    }
+
     @objc private func toggleLogin() {
         do {
             let service = SMAppService.mainApp
-            if service.status == .enabled { try service.unregister() } else { try service.register() }
-            if service.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
+            if isLoginRegistered(service.status) {
+                try service.unregister()
+            } else {
+                try service.register()
+                if service.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
+            }
         } catch {
             toast("Could not change launch at login: \(error.localizedDescription)")
         }
@@ -408,7 +417,8 @@ final class TantrumController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         NSApp.activate(ignoringOtherApps: true)
         guard alert.runModal() == .alertSecondButtonReturn else { return }
         do {
-            if SMAppService.mainApp.status == .enabled { try SMAppService.mainApp.unregister() }
+            let service = SMAppService.mainApp
+            if isLoginRegistered(service.status) { try service.unregister() }
             if FileManager.default.fileExists(atPath: baselineURL.path) {
                 try FileManager.default.removeItem(at: baselineURL)
             }
