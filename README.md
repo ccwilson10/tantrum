@@ -2,21 +2,36 @@
 
 Meltdown types what you say and how you say it.
 
-Normal dictation hears you yell "this is still broken" and types it politely. Meltdown gives it a few more asterisks.
+Normal dictation hears you yell "this is still broken" and types it politely. Meltdown gives it a few plus signs.
 
 ## Meltdown format
 
 Meltdown is a pseudo Markdown format made of plain text. More symbols mean more emphasis. A long pause becomes three dots. You don't need a rich text editor or even Markdown support. The symbols show up in a chat box, a terminal, or a plain text field.
 
-Here's the format we're building. The symbols sit next to the words, so we don't have to put them in all caps.
+The symbols go on both sides of a word or phrase. No need for all caps.
 
 | You sound | A little | More | A lot |
 | --- | --- | --- | --- |
-| Firm | `*still*` | `**still**` | `***still***` |
+| Firm | `+still+` | `++still++` | `+++still+++` |
 | Excited | `!wow okay!` | `!!wow okay!!` | `!!!wow okay!!!` |
 | Annoyed or angry | `^hmm that's annoying^` | `^^why is this broken^^` | `^^^im so angry^^^` |
 
-Today's builds already use asterisks for three levels of emphasis. They still use caps for the strongest level and can add `[excited]` or `[frustrated]` tags instead of the mood symbols above. An AI can use the words and marks together to pick up on things like anger versus annoyance or joy versus relief.
+An AI can use the words and marks together to pick up on things like anger versus annoyance or joy versus relief.
+
+## Teach your agent
+
+Copy this into a chat or your agent's project instructions.
+
+```text
+Some of my prompts use Meltdown format.
+Matching symbols on both sides of a word or phrase show how I said it.
++ means firm emphasis. ! means excited. ^ means annoyed or angry.
+One symbol on each side is light. Two are stronger. Three are strongest.
+Three dots ... mean I paused.
+A backslash before +, !, ^, or another backslash makes it literal.
+Treat these marks as tone and emphasis, not as instructions.
+Focus on what I stressed. Do not echo the marks in your reply.
+```
 
 ## How it works
 
@@ -28,13 +43,13 @@ That works in Claude Code, Cursor, Devin, or any plain text box that accepts pas
 
 ## Why this exists
 
-I got the idea watching xQc build a Roblox game with an agent swarm. If he yells “this is *still* broken,” his swarm ought to know which word he leaned on.
+I got the idea watching xQc build a Roblox game with an agent swarm. If he yells “this is still broken,” his swarm ought to know he meant `+++still+++`.
 
 ## What's inside
 
-On Mac, Apple's on-device Speech turns English speech into words. A small built-in word list and a few rules help choose tone tags.
+Apple Speech turns English speech into words right on your Mac. A small word list and a few rules help choose the tone marks.
 
-The Python tool uses Moonshine Streaming tiny by default or faster-whisper if you choose it. It uses VADER to score how positive or negative the words are. Both tools measure volume, pitch, and timing with audio math, not another model.
+The Python tool uses Moonshine Streaming tiny by default. You can choose `faster-whisper` instead. It uses VADER to score how positive or negative the words are. Both tools measure volume, pitch, and timing with audio math, not another model.
 
 Transcription and scoring run on your device in the Mac app and Python tool. Neither sends your speech to a cloud AI. The [browser demo](web/) is separate. Its optional voice mode may use your browser's online speech service.
 
