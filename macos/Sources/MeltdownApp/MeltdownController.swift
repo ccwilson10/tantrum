@@ -14,9 +14,9 @@ final class MeltdownController: NSObject, NSApplicationDelegate, NSMenuDelegate 
         case dictate, test, calibrate
         var prompt: String {
             switch self {
-            case .dictate: return "Recording…"
-            case .test: return "Say a test sentence. Recording for five seconds…"
-            case .calibrate: return "Speak normally. Recording for five seconds…"
+            case .dictate: return "Release the shortcut to finish."
+            case .test: return "Say a test sentence. Stops in five seconds."
+            case .calibrate: return "Speak normally. Stops in five seconds."
             }
         }
     }
@@ -50,7 +50,7 @@ final class MeltdownController: NSObject, NSApplicationDelegate, NSMenuDelegate 
     private var keyHeld = false
     private var stopper: DispatchWorkItem?
     private var microphoneFailed = false
-    private var toastPanel: NSPanel?
+    private let hud = RecordingHUD()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         restoreBaseline()
@@ -139,15 +139,15 @@ final class MeltdownController: NSObject, NSApplicationDelegate, NSMenuDelegate 
     private func begin(_ purpose: Purpose) {
         guard capture == nil else { return }
         guard AVCaptureDevice.authorizationStatus(for: .audio) == .authorized else {
-            toast("Enable Microphone from the Meltdown menu.")
+            hud.show(.warning("Enable Microphone from the Meltdown menu."))
             return
         }
         guard SFSpeechRecognizer.authorizationStatus() == .authorized else {
-            toast("Enable Speech recognition from the Meltdown menu.")
+            hud.show(.warning("Enable Speech recognition from the Meltdown menu."))
             return
         }
         guard let recognizer, recognizer.supportsOnDeviceRecognition else {
-            toast(CaptureError.offlineSpeech.localizedDescription)
+            hud.show(.warning(CaptureError.offlineSpeech.localizedDescription))
             return
         }
 
@@ -163,7 +163,7 @@ final class MeltdownController: NSObject, NSApplicationDelegate, NSMenuDelegate 
             recording = true
             microphoneFailed = false
             updateIcon()
-            if purpose != .dictate { toast(purpose.prompt) }
+            hud.show(.recording(purpose.prompt))
             let cutoff = DispatchWorkItem { [weak self] in self?.stop() }
             stopper = cutoff
             DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(purpose == .dictate ? 55 : 5), execute: cutoff)
@@ -177,7 +177,7 @@ final class MeltdownController: NSObject, NSApplicationDelegate, NSMenuDelegate 
                 microphoneFailed = true
             }
             updateIcon()
-            toast(error.localizedDescription)
+            hud.show(.warning(error.localizedDescription))
         }
     }
 
@@ -190,7 +190,9 @@ final class MeltdownController: NSObject, NSApplicationDelegate, NSMenuDelegate 
             capture.cancel()
             self.capture = nil
             purpose = nil
+            hud.dismiss()
         } else {
+            hud.show(.transcribing)
             capture.stop()
         }
         updateIcon()
@@ -207,7 +209,14 @@ final class MeltdownController: NSObject, NSApplicationDelegate, NSMenuDelegate 
         updateIcon()
         switch outcome {
         case .failure(let error):
-            toast(error.localizedDescription)
+            let speechError = error as NSError
+            if case CaptureError.noSpeech = error {
+                hud.show(.empty)
+            } else if speechError.domain == "kAFAssistantErrorDomain", speechError.code == 1110 {
+                hud.show(.empty)
+            } else {
+                hud.show(.warning(error.localizedDescription))
+            }
         case .success(let (prosody, words)):
             var config = Configuration()
             config.mode = purpose == .dictate ? mode : .marked
@@ -218,11 +227,16 @@ final class MeltdownController: NSObject, NSApplicationDelegate, NSMenuDelegate 
             } else {
                 baseline.observe(result.features)
                 if purpose == .test {
+                    hud.dismiss()
                     setupTested = true
                     prefs.set(true, forKey: "setupTested")
                     showTest(result)
-                } else if let message = paste.deliver(result.text, to: target) {
-                    toast(message)
+                } else {
+                    switch paste.deliver(result.text, to: target) {
+                    case .pasted: hud.show(.pasted)
+                    case .copied: hud.show(.copied)
+                    case .clipboardUnavailable: hud.show(.warning("Could not write to the clipboard."))
+                    }
                 }
                 _ = saveBaseline()
             }
@@ -456,30 +470,7 @@ final class MeltdownController: NSObject, NSApplicationDelegate, NSMenuDelegate 
     }
 
     private func toast(_ text: String) {
-        toastPanel?.orderOut(nil)
-        guard let screen = NSScreen.main else { return }
-        let label = NSTextField(wrappingLabelWithString: text)
-        label.maximumNumberOfLines = 0
-        label.preferredMaxLayoutWidth = 340
-        let size = label.fittingSize
-        let width = max(220, min(370, size.width + 28))
-        let height = max(42, size.height + 24)
-        let panel = NSPanel(contentRect: NSRect(x: screen.visibleFrame.midX - width / 2,
-                                                y: screen.visibleFrame.minY + 32, width: width, height: height),
-                            styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-        panel.level = .floating
-        panel.backgroundColor = .windowBackgroundColor
-        panel.hasShadow = true
-        panel.isReleasedWhenClosed = false
-        panel.ignoresMouseEvents = true
-        label.frame = NSRect(x: 14, y: 12, width: width - 28, height: height - 24)
-        panel.contentView?.addSubview(label)
-        panel.orderFrontRegardless()
-        toastPanel = panel
-        DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(4)) { [weak self, weak panel] in
-            panel?.orderOut(nil)
-            if self?.toastPanel === panel { self?.toastPanel = nil }
-        }
+        hud.show(.notice(text))
     }
 }
 #endif

@@ -4,11 +4,15 @@ import ApplicationServices
 import Carbon.HIToolbox
 
 final class Paste {
+    enum Delivery {
+        case pasted, copied, clipboardUnavailable
+    }
+
     private let clipboard = NSPasteboard.general
     private var pending: (items: [NSPasteboardItem], changeCount: Int)?
     private var restoration: DispatchWorkItem?
 
-    func deliver(_ text: String, to target: NSRunningApplication?) -> String? {
+    func deliver(_ text: String, to target: NSRunningApplication?) -> Delivery {
         restore()
         let canPaste = AXIsProcessTrusted() && target != nil &&
             target?.processIdentifier == NSWorkspace.shared.frontmostApplication?.processIdentifier &&
@@ -20,16 +24,16 @@ final class Paste {
         let output = terminal ? text.split(whereSeparator: \.isNewline).joined(separator: " ") : text
 
         clipboard.clearContents()
-        guard clipboard.setString(output, forType: .string) else { return "Could not write to the clipboard." }
+        guard clipboard.setString(output, forType: .string) else { return .clipboardUnavailable }
         guard let previous, let pid = target?.processIdentifier,
               let source = CGEventSource(stateID: .combinedSessionState),
               let down = CGEvent(keyboardEventSource: source, virtualKey: CGKeyCode(kVK_ANSI_V), keyDown: true),
               let up = CGEvent(keyboardEventSource: source, virtualKey: CGKeyCode(kVK_ANSI_V), keyDown: false)
-        else { return "Copied to clipboard. Press ⌘V where you want the text." }
+        else { return .copied }
         down.flags = .maskCommand
         up.flags = .maskCommand
         guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid, !IsSecureEventInputEnabled()
-        else { return "Copied to clipboard. Press ⌘V where you want the text." }
+        else { return .copied }
         pending = (previous, clipboard.changeCount)
         down.postToPid(pid)
         up.postToPid(pid)
@@ -37,7 +41,7 @@ final class Paste {
         let restore = DispatchWorkItem { [weak self] in self?.restore() }
         restoration = restore
         DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(terminal ? 500 : 300), execute: restore)
-        return nil
+        return .pasted
     }
 
     func restore() {
