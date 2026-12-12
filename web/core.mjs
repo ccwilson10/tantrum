@@ -1,9 +1,9 @@
 // Pure demo logic. No audio, network calls, or user data are retained here.
 export const MARKING_FRACTION = 0.25;
 export const PRESETS = {
-  frustrated: { text: 'Okay, why is the login test still failing? I asked you to fix this yesterday.', marks: { 6: 2, 7: 2, 14: 1 }, tone: 'frustrated' },
+  frustrated: { text: 'Okay, … why is the login test still failing? I asked you to fix this yesterday.', marks: { 7: 2, 8: 2, 15: 1 }, tone: 'annoyed' },
   excited: { text: 'Oh, that finally works! This is exactly what I was hoping we could build.', marks: { 2: 2, 6: 1 }, tone: 'excited' },
-  neutral: { text: 'Please keep the change small and leave auth_service.py exactly as it is.', marks: { 4: 1 }, tone: '' },
+  neutral: { text: 'Please keep the change small and leave auth_service.py exactly as it is.', marks: { 4: 1 }, tone: 'firm' },
 };
 
 export function tokenize(text) {
@@ -13,34 +13,36 @@ export function tokenize(text) {
 export function protectedToken(text) {
   // Ignore terminal punctuation; preserve identifiers, paths, calls, and camelCase.
   const bare = text.replace(/[.,!?;:]+$/, '');
-  return !/[\p{L}\p{N}]/u.test(text) || /[.\/_()\\]|::|[a-z][A-Z]/.test(bare) || text.startsWith('/');
+  return !/[\p{L}\p{N}]/u.test(text) || /[.\/_()\\*^]|::|[a-z][A-Z]/.test(bare) || text.startsWith('/');
 }
 
-export function markingBudget(words) { return Math.floor(words.length * MARKING_FRACTION); }
+export function wordCount(words) { return words.filter(word => /[\p{L}\p{N}]/u.test(word.text)).length; }
+export function markingBudget(words) { return Math.floor(wordCount(words) * MARKING_FRACTION); }
 
-export function renderMarkdown(words, tone = '') {
+export function renderMeltdown(words, tone = 'firm') {
   let remaining = markingBudget(words);
   const safe = words.map(word => ({ ...word, level: !protectedToken(word.text) && word.level > 0 && remaining-- > 0 ? Math.min(3, Math.floor(word.level)) : 0 }));
   let output = '';
   for (let index = 0; index < safe.length;) {
     const word = safe[index];
     output += word.before;
-    if (!word.level) { output += word.text.replaceAll('*', '\\*'); index++; continue; }
+    if (!word.level) { output += word.text; index++; continue; }
     let end = index + 1;
     let level = word.level;
     while (end < safe.length && safe[end].level === level && !safe[end].before.includes('\n')) {
       end++;
     }
-    let phrase = safe.slice(index, end).map((item, offset) => (offset ? item.before : '') + item.text.replaceAll('*', '\\*')).join('');
-    if (level === 3) phrase = phrase.toUpperCase();
-    // Keep punctuation outside the emphasis markers.
+    let phrase = safe.slice(index, end).map((item, offset) => (offset ? item.before : '') + item.text).join('');
+    // The symbols themselves carry the signal; no rich-text rendering or caps.
     const punctuation = phrase.match(/[.,!?;:]+$/)?.[0] || '';
     if (punctuation) phrase = phrase.slice(0, -punctuation.length);
-    const stars = '*'.repeat(level);
-    output += stars + phrase + stars + punctuation;
+    const symbol = tone === 'excited' ? '!' : tone === 'annoyed' || tone === 'angry' ? '^' : '*';
+    const marks = symbol.repeat(level);
+    // Literal ! punctuation must not become another excitement delimiter.
+    const escapeLiteral = text => symbol === '!' ? text.replaceAll('!', '\\!') : text;
+    output += marks + escapeLiteral(phrase) + marks + escapeLiteral(punctuation);
     index = end;
   }
-  if (['frustrated', 'excited'].includes(tone) && safe.some(word => word.level >= 2)) output = `[${tone}] ${output.trim()} [/]`;
   if (/^[\/!#]/.test(output)) output = ' ' + output;
   return output;
 }
