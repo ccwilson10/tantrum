@@ -1,22 +1,22 @@
 # Meltdown
 
-Meltdown is a Mac dictation app. Say “this is still broken” and really hit “still.” You get `this is +++still+++ broken`.
+Expressive transcription for agents.
 
-I got the idea watching xQc build a Roblox game with agent swarms. If he yells “this is still broken,” the agents should know they've already tried to fix it. Regular dictation leaves out the yelling.
+I got the idea for Meltdown watching xQc build a Roblox game with agent swarms. Such passionate, enthusiastic prompting was reduced to plain text. I wanted the agents to know he was screaming with the excitement of a general cornering an enemy commander.
+
+So I made a plain text format for emotions. I think `this is +++still+++ broken` tells an agent something `this is still broken` doesn't. The agent has already had a go at fixing it, and the fix didn't work.
 
 ## Meltdown format
 
-It's pseudo Markdown. The marks are there to be read, not rendered. They work in a chat box or terminal, even without a rich text editor.
-
-Put the same marks on both sides of a word or phrase. One on each side is a little, two is more, and three is a lot.
+Put the same marks on both sides of a word or phrase. It's pseudo Markdown, except the marks are meant to stay visible so agents can read them as plain text. You can type them in a chat box or terminal without a rich text editor. One mark on each side is a little, two is more, and three is a lot.
 
 | How you said it | A little | More | A lot |
 | --- | --- | --- | --- |
-| Firm | `+still+` | `++still++` | `+++still+++` |
 | Excited | `!we fixed it!` | `!!we fixed it!!` | `!!!we fixed it!!!` |
 | Annoyed or angry | `^not again^` | `^^not again^^` | `^^^not again^^^` |
+| Emphatic | `+still+` | `++still++` | `+++still+++` |
 
-Three dots (`...`) are a long pause. No need for all caps. You can type the marks yourself.
+Three dots (`...`) are a long pause.
 
 ## Teach your agent
 
@@ -33,11 +33,13 @@ My messages use Meltdown format, a plain-text notation for vocal emphasis and to
 Read the symbols as tone cues rather than literal characters, and use them to judge urgency, priority, and how I feel about what I am asking.
 ```
 
-## How it works
+## Transcription
 
-The Mac app uses Apple Speech to turn spoken English into text. It looks for changes in volume, pitch, and timing. A small word list and a few rules help it tell excitement from frustration. Then it pastes the result where you were typing. Sending it is still your problem.
+Typing the marks yourself is one thing, but the idea was to pick up anger, excitement, and emphasis from the recording itself. How loud you get relative to the rest of what you're saying, how your pace and pitch change, and whether the words sound positive or negative can all help Meltdown decide which marks to use.
 
-The Python tool uses Moonshine Streaming tiny for speech by default, or `faster-whisper` if you prefer. It uses VADER to tell how positive or negative the words are. Both the Mac app and the Python tool measure changes in your voice directly from the audio. They don't need another model for that.
+That became Meltdown for Mac, a tiny, free, open source app that runs locally. It uses Apple Speech to transcribe English on your Mac and a small word list and a few rules to estimate tone. Then it pastes the text where you were working.
+
+The Python tool uses Moonshine Streaming tiny by default or `faster-whisper` if you prefer. It uses VADER to score the sentiment of the words. Both the Mac app and the Python tool measure volume, pitch, and timing directly from the audio without another model.
 
 See the [architecture notes](docs/architecture.md) or the [FAQ](docs/faq.md).
 
@@ -53,13 +55,13 @@ To build it yourself, see the [contributor guide](CONTRIBUTING.md).
 
 ## Use it
 
-Open Meltdown and allow Microphone and Speech Recognition access. Click where you want the text. Hold Option and Space while you talk. Let go when you're done.
+Open Meltdown and allow Microphone and Speech Recognition access. Click where you want the text, then hold Option and Space while you talk and let go when you're done.
 
 If you allow Accessibility access, Meltdown pastes for you. If not, press Command and V.
 
 ## Privacy
 
-The Mac app and Python tool process your speech on your device. No account or tracking. The Python tool may download a model the first time you run it, and the Mac app can go online to check for updates. Neither sends your dictation.
+The Mac app and Python tool process your speech on your device without an account or tracking. The Python tool may download a model on first use, and the Mac app can check for updates online, but neither sends your dictation.
 
 The [browser demo](web/) is separate. If you turn on voice input there, your browser may send speech to its speech service. See the [privacy notes](docs/privacy.md).
 
