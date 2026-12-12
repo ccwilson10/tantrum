@@ -11,17 +11,17 @@ Run from the repo root with Python 3.10+. The CLI uses only the standard library
    or phrase on both sides with matching symbols; repeat them one to three
    times for intensity:
 
-   - Firm: `*still*`, `**still**`, `***still***`.
+   - Firm: `+still+`, `++still++`, `+++still+++`.
    - Excited: `!wow okay!`, `!!wow okay!!`, `!!!wow okay!!!`.
    - Annoyed or angry: `^hmm that's annoying^`, `^^why is this broken^^`, `^^^im so angry^^^`.
-   - Long pause: `…`.
+   - Long pause: `...`.
 
    Keep the original capitalization at every level.
 2. Follow each sheet's instructions. Run both variants in independent sessions
    with identical model, starting workspace, and settings (including preamble,
    if any). Record those settings for publication. Complete all 60 responses
    across Claude Code, Cursor, and Devin, and record whether Devin's composer
-   preserves the literal `* ! ^ …` symbols as `true` or `false`.
+   preserves the literal `+ ! ^ ...` symbols as `true` or `false`.
    Regenerate any sheets and review artifacts from older benchmark formats;
    they do not verify the current markup.
 3. Run `python -m evals blind ../meltdown-run/submissions ../meltdown-run/review.json ../meltdown-run/private/key.json`.
@@ -32,6 +32,18 @@ Run from the repo root with Python 3.10+. The CLI uses only the standard library
    `python -m evals summarize ../meltdown-run/review.json ../meltdown-run/private/key.json`.
    Publish the Markdown table and composer result in the README regardless of
    outcome. Treat the 30 comparisons as descriptive, not proof of a general effect.
+
+### Copyable agent preamble (optional)
+
+If you use this preamble, give it to the agent in both the plain and marked runs.
+
+```text
+I use Meltdown to show how I said a phrase. Matching symbols on both sides
+mark firm emphasis (+still+), excitement (!wow okay!), or annoyance or
+anger (^why is this broken^). Two or three repeats on each side mean stronger
+delivery. Three dots (...) mean a long pause. Read the marked words in
+context and pay particular attention to the parts I emphasized.
+```
 
 ## Threshold and VADER cutoff tuning
 
