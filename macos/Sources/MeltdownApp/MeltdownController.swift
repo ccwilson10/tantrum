@@ -8,6 +8,8 @@ import Speech
 import MeltdownCore
 
 final class MeltdownController: NSObject, NSApplicationDelegate, NSMenuDelegate {
+    private static let legacyBaselineAttemptedKey = "legacyBaselineImportAttempted"
+
     private enum Purpose: Equatable {
         case dictate, test, calibrate
         var prompt: String {
@@ -228,6 +230,10 @@ final class MeltdownController: NSObject, NSApplicationDelegate, NSMenuDelegate 
 
     private func restoreBaseline() {
         for url in [baselineURL, legacyBaselineURL] {
+            if url == legacyBaselineURL {
+                guard !prefs.bool(forKey: Self.legacyBaselineAttemptedKey) else { return }
+                prefs.set(true, forKey: Self.legacyBaselineAttemptedKey)
+            }
             guard let data = try? Data(contentsOf: url),
                   let saved = try? JSONDecoder().decode(SpeakerBaseline.self, from: data) else { continue }
             baseline = saved
@@ -435,6 +441,7 @@ final class MeltdownController: NSObject, NSApplicationDelegate, NSMenuDelegate 
                 try FileManager.default.removeItem(at: baselineURL)
             }
             for key in ["shortcut", "mode", "setupTested", "setupShown"] { prefs.removeObject(forKey: key) }
+            prefs.set(true, forKey: Self.legacyBaselineAttemptedKey)
             shortcut = .standard
             mode = .marked
             setupTested = false
