@@ -26,6 +26,10 @@ Today's builds already use asterisks for three levels of emphasis. They still us
 
 That works in Claude Code, Cursor, Devin, or any plain text box that accepts paste. See the [architecture notes](docs/architecture.md) and [FAQ](docs/faq.md) for details.
 
+## Why this exists
+
+I got the idea watching xQc build a Roblox game with an agent swarm. If he yells “this is *still* broken,” his swarm ought to know which word he leaned on. I built Meltdown with [Devin][devin] and a swarm of my own.
+
 ## What's inside
 
 On Mac, Apple's on-device Speech turns English speech into words. A small built-in word list and a few rules help choose tone tags.
@@ -59,3 +63,4 @@ No account or tracking. The Python tool may download a speech model on first use
 [MIT](LICENSE).
 
 [releases]: https://github.com/ccwilson10/meltdown/releases/latest
+[devin]: https://devin.ai
