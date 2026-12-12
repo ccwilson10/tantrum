@@ -1,4 +1,4 @@
-import { PRESETS, tokenize, protectedToken, markingBudget, renderMeltdown, estimateEmphasis } from './core.mjs';
+import { PRESETS, tokenize, protectedToken, wordCount, markingBudget, renderMeltdown, estimateEmphasis } from './core.mjs';
 
 const $ = id => document.getElementById(id);
 const transcript = $('transcript');
@@ -21,7 +21,7 @@ function updateOutput() {
   $('rich-preview').textContent = output;
   $('copy-output').disabled = words.length === 0;
   const count = words.filter(word => word.level > 0).length;
-  $('budget').textContent = `${count} of ${words.length} words marked · 25% max`;
+  $('budget').textContent = `${count} of ${wordCount(words)} words marked · 25% max`;
   document.querySelectorAll('[data-preset]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.preset === currentPreset)));
 }
 
@@ -39,7 +39,7 @@ function drawWords() {
     button.setAttribute('aria-label', `${word.text}: ${['normal', 'light', 'strong', 'intense'][word.level]}${button.disabled ? ', protected text' : ', change emphasis'}`);
     button.addEventListener('click', () => {
       if (!word.level && words.filter(item => item.level > 0).length >= markingBudget(words)) {
-        notify(words.length < 4 ? 'Add at least four words to mark one while keeping the 25% limit.' : 'At the 25% limit. Clear another word before marking this one.');
+        notify(wordCount(words) < 4 ? 'Add at least four words to mark one while keeping the 25% limit.' : 'At the 25% limit. Clear another word before marking this one.');
         return;
       }
       words[index].level = (word.level + 1) % 4;

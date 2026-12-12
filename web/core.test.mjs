@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { tokenize, protectedToken, renderMeltdown, markingBudget, estimateEmphasis, PRESETS } from './core.mjs';
+import { tokenize, protectedToken, wordCount, renderMeltdown, markingBudget, estimateEmphasis, PRESETS } from './core.mjs';
 
 test('preset output has meaningful emphasis within the 25% word limit', () => {
   for (const preset of Object.values(PRESETS)) {
@@ -76,6 +76,14 @@ test('literal exclamation marks remain separate from excitement delimiters', () 
   assert.equal(renderMeltdown(words, 'excited'), 'Please fix this !now!\\!');
   const phrase = tokenize('Please wow! okay keep these words as written'); phrase[1].level = 2; phrase[2].level = 2;
   assert.equal(renderMeltdown(phrase, 'excited'), 'Please !!wow\\! okay!! keep these words as written');
+});
+
+test('long pauses and punctuation are not words and cannot inflate the marking budget', () => {
+  const words = tokenize('Please fix this … !!!'); words[1].level = 3;
+  assert.equal(wordCount(words), 3);
+  assert.equal(markingBudget(words), 0);
+  assert.equal(renderMeltdown(words), 'Please fix this … !!!');
+  assert.equal(markingBudget(tokenize('Please fix this now …')), 1);
 });
 
 test('relative loudness detects a loud word, not a uniformly loud utterance', () => {

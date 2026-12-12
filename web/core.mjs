@@ -16,7 +16,8 @@ export function protectedToken(text) {
   return !/[\p{L}\p{N}]/u.test(text) || /[.\/_()\\*^]|::|[a-z][A-Z]/.test(bare) || text.startsWith('/');
 }
 
-export function markingBudget(words) { return Math.floor(words.length * MARKING_FRACTION); }
+export function wordCount(words) { return words.filter(word => /[\p{L}\p{N}]/u.test(word.text)).length; }
+export function markingBudget(words) { return Math.floor(wordCount(words) * MARKING_FRACTION); }
 
 export function renderMeltdown(words, tone = 'firm') {
   let remaining = markingBudget(words);

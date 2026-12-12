@@ -33,6 +33,8 @@ Symbols wrap a word or phrase. One, two, or three symbols mean light, strong, or
 
 `…` represents a long pause. The broken-test preset includes one; users can type pauses themselves. The browser does not detect pauses or feeling automatically. There are no `[excited]` or `[frustrated]` wrappers. Both sample editors receive the exact same string; no Markdown parser or rich-text conversion is involved. Editing a sample editor does not change the main demo output.
 
+Standalone pauses and punctuation are not counted as words for the 25% marking limit or word count.
+
 Literal `!` punctuation inside or immediately after an excited span is written as `\!`, so it cannot be mistaken for an extra intensity delimiter.
 
 ## What the demo does (and does not do)
