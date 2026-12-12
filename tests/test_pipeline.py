@@ -150,19 +150,19 @@ def words_for(text: str) -> list[Word]:
 
 
 def test_meltdown_preserves_code_and_escapes_symbols() -> None:
-    words = words_for(r"/help auth_service.py getUser() use Foo::bar or camelCase *now*^\!")
+    words = words_for(r"/help auth_service.py getUser() use Foo::bar or camelCase +*now*+^\!")
     spans = [Span(0, 7, 3)]
     assert render_meltdown(words, spans, [0], [False] * len(words), polarity_threshold=0.4, summary=False) == (
-        r" /help auth_service.py getUser() ***use*** Foo::bar ***or*** camelCase ***\*now\*\^\\\!***"
+        r" /help auth_service.py getUser() +++use+++ Foo::bar +++or+++ camelCase +++\+*now*\+\^\\\!+++"
     )
-    assert render_plain(words).endswith(r"camelCase *now*^\!")
+    assert render_plain(words).endswith(r"camelCase +*now*+^\!")
     assert render_plain(words_for("!command now")) == " !command now"
     assert render_meltdown(
         words_for("#command now"), [], [0], [False, False], polarity_threshold=0.4, summary=False
     ) == " #command now"
 
 
-@pytest.mark.parametrize(("score", "marker"), [(-0.4, "^"), (0.39, "*"), (0.4, "!")])
+@pytest.mark.parametrize(("score", "marker"), [(-0.4, "^"), (0.39, "+"), (0.4, "!")])
 def test_meltdown_wraps_words_and_phrases_at_each_level(score: float, marker: str) -> None:
     words = words_for("keep this Casey here")
     assert render_meltdown(
@@ -177,7 +177,7 @@ def test_meltdown_full_example() -> None:
     assert render_meltdown(
         words, [Span(6, 7, 3), Span(14, 16, 2), Span(20, 20, 1)], [-0.5, 0],
         [idx in (1, 17) for idx in range(len(words))], polarity_threshold=0.4, summary=False,
-    ) == "okay … why is the login test ^^^still failing^^^ I asked you to fix that ^^an hour ago^^ … just revert the *whole* thing"
+    ) == "okay ... why is the login test ^^^still failing^^^ I asked you to fix that ^^an hour ago^^ ... just revert the +whole+ thing"
 
 
 def test_budget_prefers_strong_words_and_bridges_only_with_room() -> None:
@@ -210,7 +210,7 @@ def test_meltdown_uses_sentence_polarity_by_default(tmp_path: Path) -> None:
     path = tmp_path / "config.toml"
     path.write_text('mode = "meltdown"\npolarity_threshold = 1.0\n', encoding="utf-8")
     neutral = run(audio, Config.load(path), transcriber=transcriber)
-    assert neutral.text.split()[2] == "**hate**"
+    assert neutral.text.split()[2] == "++hate++"
 
 
 def test_speaker_baseline_blends_at_twenty_and_keeps_last_two_hundred(tmp_path: Path) -> None:
@@ -233,7 +233,7 @@ def test_debug_includes_alignment_and_pause_and_short_audio_is_discarded() -> No
     debug = json.loads(result.text)
     assert debug["words"][1]["start"] == 1.2
     assert debug["prosody"][1]["pause_before_ms"] == pytest.approx(800)
-    assert debug["meltdown"] == "hello … again"
+    assert debug["meltdown"] == "hello ... again"
     assert json.loads(run(np.zeros(SR // 4), config).text)["words"] == []
 
 
@@ -248,6 +248,6 @@ def test_init_preserves_content_and_is_idempotent(tmp_path: Path) -> None:
 def test_init_stdout_explains_meltdown(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["init", "--stdout"]) == 0
     preamble = capsys.readouterr().out
-    for phrase in ("Meltdown", "plain-text", "any text box", "on both sides", "* = firm", "! = excited",
-                   "^ = annoyed", "increasing intensity", "… = a long pause"):
+    for phrase in ("Meltdown", "plain-text", "any text box", "on both sides", "+ = firm", "! = excited",
+                   "^ = annoyed", "increasing intensity", "... = a long pause"):
         assert phrase in preamble
