@@ -7,7 +7,7 @@ from .tuning import GRID, settings_json, tune
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Tantrum agent benchmark and tuning tools")
+    parser = argparse.ArgumentParser(description="Meltdown agent benchmark and tuning tools")
     commands = parser.add_subparsers(dest="command", required=True)
     sheets = commands.add_parser("sheets", help="write manual agent submission sheets")
     sheets.add_argument("output_dir", type=Path)

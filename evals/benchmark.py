@@ -25,8 +25,9 @@ def submission_sheets(output_dir):
         sheet = {"agent": name, "steps": steps, "submissions": []}
         if agent == "devin":
             steps.append(
-                "Paste a marked prompt into the composer. Before sending, verify that "
-                "asterisks and tone-tag brackets remain literal characters, not formatting. "
+                "Paste this sample into the composer without sending it: "
+                "check** … works!! still broken^^. Verify that * ! ^ … remain literal "
+                "characters, not formatting, then clear the composer. "
                 "Record true or false in literal_markup; report a failure even if you continue."
             )
             sheet["literal_markup"] = None
@@ -125,5 +126,5 @@ def summarize(packet_path, key_path):
         for name, count in rows
     )
     status = "passed" if key["devin_literal_markup"] else "failed"
-    lines.extend(("", f"Devin composer literal asterisk/bracket check: {status}."))
+    lines.extend(("", f"Devin composer literal Meltdown symbol check (* ! ^ …): {status}."))
     return "\n".join(lines)

@@ -14,7 +14,7 @@ def collected(tmp_path):
     for path in sorted(sheets.glob("*.json")):
         sheet = read_json(path)
         if path.stem == "devin":
-            assert any("asterisks and tone-tag brackets" in step for step in sheet["steps"])
+            assert any("* ! ^ … remain literal" in step for step in sheet["steps"])
             sheet["literal_markup"] = True
         rows = sheet["submissions"]
         assert len(rows) == 20
@@ -22,8 +22,10 @@ def collected(tmp_path):
         prompts = {(row["id"], row["variant"]): row["prompt"] for row in rows}
         for prompt_id, variant in prompts:
             if variant == "marked":
-                prompt = re.sub(r"\[frustrated\]|\[excited\]|\[/\]|\*|…", "", prompts[prompt_id, variant])
-                assert prompt.lower().split() == prompts[prompt_id, "plain"].lower().split()
+                marked = prompts[prompt_id, variant]
+                prompt, count = re.subn(r"(?<=\w)(\*{1,3}|!{1,3}|\^{1,3})(?=[\s.?]|$)|(?<= )…(?= )", "", marked)
+                assert count > 0
+                assert prompt.split() == prompts[prompt_id, "plain"].split()
         for index, row in enumerate(rows):
             row["response"] = f"Response {path.stem[:1]}{index}"
         path.unlink()
@@ -61,7 +63,7 @@ def test_blind_and_summarize(tmp_path, collected, capsys):
     assert "| Cursor | 0 | 0 | 10 | 10 |" in result
     assert "| Devin | 10 | 0 | 0 | 10 |" in result
     assert "| Overall | 10 | 10 | 10 | 30 |" in result
-    assert "Devin composer literal asterisk/bracket check: passed." in result
+    assert "Devin composer literal Meltdown symbol check (* ! ^ …): passed." in result
 
 
 def test_blind_requires_composer_check(tmp_path, collected, capsys):
