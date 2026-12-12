@@ -1,0 +1,15 @@
+cask "meltdown" do
+  version "@VERSION@"
+  sha256 "@SHA256@"
+
+  url "https://github.com/@REPO@/releases/download/v#{version}/Meltdown-#{version}.dmg"
+  name "Meltdown"
+  desc "Push-to-talk dictation with plain-text emphasis"
+  homepage "https://github.com/@REPO@"
+
+  auto_updates true
+
+  depends_on macos: :@MACOS_CODENAME@
+
+  app "Meltdown.app"
+end
