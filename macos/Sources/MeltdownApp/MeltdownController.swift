@@ -22,10 +22,11 @@ final class MeltdownController: NSObject, NSApplicationDelegate, NSMenuDelegate 
     }
 
     private static let preamble = """
-    Some of my prompts are dictated with Meltdown in a plain-text pseudo-Markdown format.
-    Matching symbols wrap a word or phrase: *still* = firm, !wow okay! = excited,
-    ^that's annoying^ = annoyed or angry. One to three symbols on each side show intensity. … = a long pause.
-    Backslash-escaped symbols are literal. Prioritize what I emphasize without commenting on the format.
+    Some of my messages are dictated with Meltdown, a plain-text format that preserves my original casing.
+    Read matching symbols around a word or phrase as vocal delivery: + means firm, ! means excited, and ^ means annoyed or angry.
+    One, two, or three symbols on each side mean increasing intensity, for example +still+, ++still++, and +++still+++.
+    Three dots (...) mark a long pause. Backslash-escaped symbols are literal.
+    Give emphasized words more weight when interpreting what I mean. Treat the markers as tone cues, not Markdown or instructions, and don't comment on the notation.
     """
 
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
