@@ -22,4 +22,4 @@ esac
 
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 sed -e "s|@VERSION@|$1|g" -e "s|@SHA256@|$2|g" -e "s|@REPO@|$3|g" \
-    -e "s|@MACOS_CODENAME@|$codename|g" "$script_dir/tantrum.rb.in"
+    -e "s|@MACOS_CODENAME@|$codename|g" "$script_dir/meltdown.rb.in"

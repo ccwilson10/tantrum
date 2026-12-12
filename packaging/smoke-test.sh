@@ -2,18 +2,19 @@
 set -euo pipefail
 
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
-work=$(mktemp -d "${TMPDIR:-/tmp}/tantrum-packaging-test.XXXXXX")
+work=$(mktemp -d "${TMPDIR:-/tmp}/meltdown-packaging-test.XXXXXX")
 trap 'rm -rf -- "$work"' EXIT
 
 export RELEASE_OUTPUT_DIR="$work/no output"
-export GITHUB_REPO=example/tantrum
-export APP_BUNDLE_PATH="$work/prebuilt Tantrum.app"
+export GITHUB_REPO=example/meltdown
+export APP_BUNDLE_PATH="$work/prebuilt Meltdown.app"
 release_plan=$("$script_dir/release.sh" --dry-run 1.2.3)
 [[ $release_plan == *'prebuilt universal release bundle'* ]]
-[[ $release_plan == *'draft GitHub release v1.2.3 in example/tantrum'* ]]
+[[ $release_plan == *'draft GitHub release v1.2.3 in example/meltdown'* ]]
+[[ $release_plan == *'Meltdown-1.2.3.dmg'* && $release_plan == *'Casks/meltdown.rb'* ]]
 [[ ! -e $RELEASE_OUTPUT_DIR ]]
 
-dmg="$work/Tantrum-1.2.3.dmg"
+dmg="$work/Meltdown-1.2.3.dmg"
 appcast="$work/appcast.xml"
 cast_plan=$("$script_dir/generate-appcast.sh" --dry-run 1.2.3 42 13.0 "$dmg" "$appcast")
 [[ $cast_plan == *'version 1.2.3, build 42, macOS 13.0+'* ]]
@@ -53,7 +54,7 @@ assert item.findtext("sparkle:shortVersionString", namespaces=ns) == "1.2.3"
 assert item.findtext("sparkle:minimumSystemVersion", namespaces=ns) == "13.0"
 enclosure = item.find("enclosure")
 assert enclosure is not None
-assert enclosure.get("url") == "https://github.com/example/tantrum/releases/download/v1.2.3/Tantrum-1.2.3.dmg"
+assert enclosure.get("url") == "https://github.com/example/meltdown/releases/download/v1.2.3/Meltdown-1.2.3.dmg"
 assert enclosure.get("length") == str(len(b"fake-image"))
 assert enclosure.get(f"{{{ns['sparkle']}}}edSignature") == "0" * 86 + "=="
 PY
@@ -65,6 +66,8 @@ cask=$(bash "$script_dir/render-cask.sh" 1.2.3 "$sha" "$GITHUB_REPO" 13.0)
 [[ $cask == *'version "1.2.3"'* ]]
 [[ $cask == *"sha256 \"$sha\""* ]]
 [[ $cask == *"github.com/$GITHUB_REPO/releases/"* ]]
+[[ $cask == *'cask "meltdown"'* && $cask == *'app "Meltdown.app"'* ]]
+[[ $cask == *'Meltdown-#{version}.dmg'* ]]
 [[ $cask != *@MACOS_CODENAME@* ]]
 cask=$(bash "$script_dir/render-cask.sh" 1.2.3 "$sha" "$GITHUB_REPO" 14.0.0)
 [[ $cask == *'depends_on macos: :sonoma'* ]]

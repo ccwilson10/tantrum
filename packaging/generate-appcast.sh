@@ -17,7 +17,7 @@ build=$2
 min_system=$3
 dmg=$4
 output=$5
-repo=${GITHUB_REPO:-ccwilson10/tantrum}
+repo=${GITHUB_REPO:-ccwilson10/meltdown}
 sign_update=${SPARKLE_SIGN_UPDATE:-sign_update}
 version_pattern='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
 
@@ -32,7 +32,7 @@ fi
 if $dry_run; then
   printf 'Sparkle: sign %q with %q; write %q (version %s, build %s, macOS %s+)\n' \
     "$dmg" "$sign_update" "$output" "$version" "$build" "$min_system"
-  printf 'Download: https://github.com/%s/releases/download/v%s/Tantrum-%s.dmg\n' \
+  printf 'Download: https://github.com/%s/releases/download/v%s/Meltdown-%s.dmg\n' \
     "$repo" "$version" "$version"
   exit 0
 fi

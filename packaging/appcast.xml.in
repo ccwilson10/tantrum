@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
   <channel>
-    <title>Tantrum Updates</title>
+    <title>Meltdown Updates</title>
     <link>https://github.com/@REPO@/releases/latest/download/appcast.xml</link>
     <item>
-      <title>Tantrum @VERSION@</title>
+      <title>Meltdown @VERSION@</title>
       <pubDate>@DATE@</pubDate>
       <sparkle:version>@BUILD@</sparkle:version>
       <sparkle:shortVersionString>@VERSION@</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>@MIN_SYSTEM@</sparkle:minimumSystemVersion>
-      <enclosure url="https://github.com/@REPO@/releases/download/v@VERSION@/Tantrum-@VERSION@.dmg"
+      <enclosure url="https://github.com/@REPO@/releases/download/v@VERSION@/Meltdown-@VERSION@.dmg"
                  sparkle:edSignature="@SIGNATURE@"
                  length="@LENGTH@"
                  type="application/x-apple-diskimage"/>

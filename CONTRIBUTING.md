@@ -1,4 +1,4 @@
-# Contributing to Tantrum
+# Contributing to Meltdown
 
 Start with one lane and keep pull requests focused. See [architecture](docs/architecture.md) for the pipeline and [the release guide](docs/release.md) for distribution.
 
@@ -7,9 +7,9 @@ Start with one lane and keep pull requests focused. See [architecture](docs/arch
 | Lane | Where to look |
 | --- | --- |
 | Reference pipeline and command line | `tantrum/`, `tests/` |
-| Native menu-bar app | `macos/` when the native component is present |
-| Web demo | `web/` when the demo component is present |
-| Evaluation | `tests/fixtures/` for reference clips and scoring; `evals/` when the evaluation component is present |
+| Native menu-bar app | `macos/` |
+| Web demo | `web/` |
+| Evaluation | `tests/fixtures/` for reference clips and scoring; `evals/` for agent evaluation |
 | Docs and distribution | `README.md`, `CONTRIBUTING.md`, `docs/`, `packaging/` |
 
 For the app, demo, or evaluation tooling, use the component's own instructions where they differ from the reference CLI below.
@@ -32,7 +32,7 @@ Use a local, consented recording or a checked-in fixture. Run `tantrum bench` fo
 
 ## Native app setup
 
-When the native component is present, use macOS 13 or later and Xcode command-line tools. Run `cd macos`, `swift test`, then `bash bundle.sh` and `open dist/Tantrum.app`. Follow `macos/README.md` for speech availability and permissions. Developer ID signing and notarization are required for public distribution, not for a local build.
+Use macOS 13 or later and Xcode command-line tools. Run `cd macos`, `swift test`, then `bash bundle.sh` and open the app path it prints. The current Swift build still uses the `Tantrum` target and `dist/Tantrum.app`. Follow [the native build guide](macos/README.md) for speech availability and permissions. Developer ID signing and notarization are required for public distribution, not for a local build.
 
 ## Pull requests
 

@@ -1,37 +1,61 @@
-# Tantrum
+# Meltdown
 
-Push-to-talk dictation that keeps the emphasis in your voice. Hold a hotkey, speak, and release to put Markdown-flavored text in the focused field. No integration with Claude Code, Cursor, Devin, or any other editor is needed.
+Meltdown types what you say and how you say it.
 
-| Plain dictation | With Tantrum |
-| --- | --- |
-| why is the login test still failing | why is the login test `***STILL FAILING***` |
+Normal dictation hears you yell "this is still broken" and types it politely. Meltdown gives it a few more asterisks.
 
-**[Download for macOS](https://github.com/ccwilson10/tantrum/releases/latest)**
+## Meltdown format
 
-## Install
+Meltdown is a pseudo Markdown format made of plain text. More symbols mean more emphasis. A long pause becomes three dots. You don't need a rich text editor or even Markdown support. The symbols show up in a chat box, a terminal, or a plain text field.
 
-The DMG and Homebrew instructions apply once the first macOS release and tap are published. If no release is listed, use the source instructions below.
+Here's the format we're building. The symbols sit next to the words, so we don't have to put them in all caps.
 
-- **DMG:** Download `Tantrum-X.Y.Z.dmg` from GitHub Releases, drag Tantrum to Applications, and open it from there. The release is intended to be signed and notarized. Native dictation requires English on-device speech recognition to be available on your Mac.
-- **Homebrew:** Once the tap is live, run `brew install --cask ccwilson10/tantrum/tantrum`.
-- **From source:** See [CONTRIBUTING.md](CONTRIBUTING.md) for the native build and the Python reference CLI. The CLI transcribes local files; it is not a push-to-talk app.
+| You sound | A little | More | A lot |
+| --- | --- | --- | --- |
+| Firm | `*still*` | `**still**` | `***still***` |
+| Excited | `!wow okay!` | `!!wow okay!!` | `!!!wow okay!!!` |
+| Annoyed or angry | `^hmm that's annoying^` | `^^why is this broken^^` | `^^^im so angry^^^` |
 
-## Quickstart
-
-1. Open Tantrum from Applications and allow Microphone and Speech Recognition access. Accessibility access is optional and enables automatic paste.
-2. Focus a text field. Hold **⌥ Space**, say “the login test is **still failing**” with extra stress on the last words, then release.
-3. Review the text before sending it. If auto-paste is unavailable, use **⌘V** to paste from the clipboard.
-
-Use plain mode if you want unmarked text. Marked mode uses Markdown emphasis for stress, an ellipsis for a long pause, and can tag high-intensity sentences such as `[frustrated]…[/]`. These are hints, not emotion detection.
+Today's builds already use asterisks for three levels of emphasis. They still use caps for the strongest level and can add `[excited]` or `[frustrated]` tags instead of the mood symbols above. An AI can use the words and marks together to pick up on things like anger versus annoyance or joy versus relief.
 
 ## How it works
 
-Tantrum lines up word timestamps with measurements of loudness, pitch, and timing, then renders the result. Tone tagging is optional in the Python CLI. See the [architecture](docs/architecture.md) and [FAQ](docs/faq.md).
+1. Meltdown turns your speech into words.
+2. It checks where you got louder, changed pitch, sped up, or paused.
+3. It adds marks and pastes into the field you're typing in. It never hits Send.
+
+That works in Claude Code, Cursor, Devin, or any plain text box that accepts paste. See the [architecture notes](docs/architecture.md) and [FAQ](docs/faq.md) for details.
+
+## What's inside
+
+On Mac, Apple's on-device Speech turns English speech into words. A small built-in word list and a few rules help choose tone tags.
+
+The Python tool uses Moonshine Streaming tiny by default or faster-whisper if you choose it. It uses VADER to score how positive or negative the words are. Both tools measure volume, pitch, and timing with audio math, not another model.
+
+Transcription and scoring run on your device in the Mac app and Python tool. Neither sends your speech to a cloud AI. The [browser demo](web/) is separate. Its optional voice mode may use your browser's online speech service.
+
+## Install
+
+When the first Mac release is out, [download the DMG][releases] and drag Meltdown to Applications. Once the Homebrew tap is live, you can also run this.
+
+```sh
+brew install --cask ccwilson10/meltdown/meltdown
+```
+
+To build it yourself, see the [contributor guide](CONTRIBUTING.md).
+
+## Use it
+
+Open the app and allow Microphone and Speech Recognition access. Click where you want the text. Hold Option and Space, talk, then let go.
+
+If you allow Accessibility access, Meltdown pastes for you. If not, press Command and V.
 
 ## Privacy
 
-Dictation is processed locally, without an account, API key, or telemetry. Optional update checks contact GitHub; your dictation is not sent with those checks. The app you paste into has its own privacy policy. See the [privacy guide](docs/privacy.md).
+No account or tracking. The Python tool may download a speech model on first use, and app update checks go online. Neither sends what you said. Your rants stay between you and your computer until you decide to share them. See [privacy](docs/privacy.md).
 
 ## License
 
 [MIT](LICENSE).
+
+[releases]: https://github.com/ccwilson10/meltdown/releases/latest

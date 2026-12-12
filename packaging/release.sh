@@ -22,12 +22,12 @@ version=$1
 tag=v$version
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 root=$(dirname -- "$script_dir")
-repo=${GITHUB_REPO:-ccwilson10/tantrum}
-project=${XCODE_PROJECT:-"$root/macos/Tantrum.xcodeproj"}
-scheme=${XCODE_SCHEME:-Tantrum}
+repo=${GITHUB_REPO:-ccwilson10/meltdown}
+project=${XCODE_PROJECT:-"$root/macos/Meltdown.xcodeproj"}
+scheme=${XCODE_SCHEME:-Meltdown}
 out_dir=${RELEASE_OUTPUT_DIR:-"$root/dist/$tag"}
-dmg="$out_dir/Tantrum-$version.dmg"
-cask="$out_dir/Casks/tantrum.rb"
+dmg="$out_dir/Meltdown-$version.dmg"
+cask="$out_dir/Casks/meltdown.rb"
 appcast="$out_dir/appcast.xml"
 prebuilt_app=${APP_BUNDLE_PATH:-}
 
@@ -39,7 +39,7 @@ if $dry_run; then
   else
     printf 'Build universal app from project %q, scheme %q\n' "$project" "$scheme"
   fi
-  printf 'Sign and verify Tantrum.app; create, notarize, staple and assess %q\n' "$dmg"
+  printf 'Sign and verify Meltdown.app; create, notarize, staple and assess %q\n' "$dmg"
   printf 'Write SHA-256, Homebrew cask %q and signed Sparkle enclosure in %q\n' "$cask" "$appcast"
   printf 'Create draft GitHub release %s in %s from its pushed tag\n' "$tag" "$repo"
   exit 0
@@ -62,10 +62,10 @@ fi
 [[ ! -e $out_dir ]] || die "Output path already exists: $out_dir"
 mkdir -p "$out_dir/Casks"
 out_dir=$(cd -- "$out_dir" && pwd)
-dmg="$out_dir/Tantrum-$version.dmg"
-cask="$out_dir/Casks/tantrum.rb"
+dmg="$out_dir/Meltdown-$version.dmg"
+cask="$out_dir/Casks/meltdown.rb"
 appcast="$out_dir/appcast.xml"
-work=$(mktemp -d "${TMPDIR:-/tmp}/tantrum-release.XXXXXX")
+work=$(mktemp -d "${TMPDIR:-/tmp}/meltdown-release.XXXXXX")
 trap 'rm -rf -- "$work"' EXIT
 
 if [[ -n $prebuilt_app ]]; then
@@ -74,13 +74,13 @@ else
   xcodebuild -project "$project" -scheme "$scheme" -configuration Release \
     -derivedDataPath "$work/build" -destination 'generic/platform=macOS' \
     ARCHS='arm64 x86_64' ONLY_ACTIVE_ARCH=NO build
-  source_app="$work/build/Build/Products/Release/Tantrum.app"
+  source_app="$work/build/Build/Products/Release/Meltdown.app"
 fi
 [[ -d $source_app ]] || die "App bundle not found: $source_app"
 
 stage="$work/dmg"
 mkdir "$stage"
-app="$stage/Tantrum.app"
+app="$stage/Meltdown.app"
 ditto "$source_app" "$app"
 plist="$app/Contents/Info.plist"
 plist_value() {
@@ -101,7 +101,7 @@ codesign --force --options runtime --timestamp --preserve-metadata=entitlements 
   --sign "$DEVELOPER_ID_APPLICATION" "$app"
 codesign --verify --deep --strict --verbose=2 "$app"
 ln -s /Applications "$stage/Applications"
-hdiutil create -volname Tantrum -srcfolder "$stage" -format UDZO "$dmg"
+hdiutil create -volname Meltdown -srcfolder "$stage" -format UDZO "$dmg"
 codesign --sign "$DEVELOPER_ID_APPLICATION" --timestamp "$dmg"
 
 notary_result="$out_dir/notary-result.json"
@@ -114,7 +114,7 @@ xcrun stapler staple "$dmg"
 xcrun stapler validate "$dmg"
 spctl --assess --type open --context context:primary-signature --verbose=2 "$dmg"
 
-filename="Tantrum-$version.dmg"
+filename="Meltdown-$version.dmg"
 (cd -- "$out_dir" && shasum -a 256 "$filename" > "$filename.sha256")
 read -r sha256 _ < "$dmg.sha256"
 [[ $sha256 =~ ^[a-f0-9]{64}$ ]] || die "Could not read SHA-256."
@@ -122,5 +122,5 @@ bash "$script_dir/render-cask.sh" "$version" "$sha256" "$repo" "$min_system" > "
 "$script_dir/generate-appcast.sh" "$version" "$build" "$min_system" "$dmg" "$appcast"
 
 gh release create "$tag" "$dmg" "$dmg.sha256" "$appcast" \
-  --repo "$repo" --verify-tag --draft --title "Tantrum $version" --generate-notes
+  --repo "$repo" --verify-tag --draft --title "Meltdown $version" --generate-notes
 printf 'Draft created. Review and publish per docs/release.md. Generated tap cask: %s\n' "$cask"
