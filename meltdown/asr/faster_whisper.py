@@ -10,7 +10,7 @@ class WhisperTranscriber:
         try:
             from faster_whisper import WhisperModel
         except ImportError as error:
-            raise RuntimeError("Install Tantrum with the [whisper] extra to use --asr whisper.") from error
+            raise RuntimeError("Install Meltdown with the [whisper] extra to use --asr whisper.") from error
 
         self._model = WhisperModel(model, device="cpu", compute_type="int8")
         self._lock = Lock()

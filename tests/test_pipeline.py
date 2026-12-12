@@ -6,16 +6,16 @@ import wave
 import numpy as np
 import pytest
 
-from tantrum.asr.base import Word
-from tantrum.cli import install_preamble
-from tantrum.config import Config
-from tantrum.fuse import Span, find_spans, tone_tags
-from tantrum.latency import measure_release
-from tantrum.pipeline import run
-from tantrum.prosody.features import FeatureStream, WordProsody, align, extract
-from tantrum.prosody.normalize import normalize, read_baseline, save_baseline
-from tantrum.render import PREAMBLE, render_marked, render_plain
-from tantrum.sentiment.vader import Vader
+from meltdown.asr.base import Word
+from meltdown.cli import install_preamble, main
+from meltdown.config import Config
+from meltdown.fuse import Span, find_spans
+from meltdown.latency import measure_release
+from meltdown.pipeline import run
+from meltdown.prosody.features import FeatureStream, WordProsody, align, extract
+from meltdown.prosody.normalize import normalize, read_baseline, save_baseline
+from meltdown.render import PREAMBLE, render_meltdown, render_plain
+from meltdown.sentiment.vader import Vader
 
 SR = 16000
 
@@ -149,15 +149,35 @@ def words_for(text: str) -> list[Word]:
     return [Word(token, idx, idx + 0.2, 1, 0) for idx, token in enumerate(text.split())]
 
 
-def test_renderer_preserves_code_and_escapes_asterisks() -> None:
-    words = words_for("/help auth_service.py getUser() use Foo::bar or camelCase *now*")
+def test_meltdown_preserves_code_and_escapes_symbols() -> None:
+    words = words_for(r"/help auth_service.py getUser() use Foo::bar or camelCase *now*^\!")
     spans = [Span(0, 7, 3)]
-    assert render_marked(words, spans, {}, [False] * len(words), False) == (
-        r" /help auth_service.py getUser() ***USE*** Foo::bar ***OR*** camelCase ***\*NOW\****"
+    assert render_meltdown(words, spans, [0], [False] * len(words), polarity_threshold=0.4, summary=False) == (
+        r" /help auth_service.py getUser() ***use*** Foo::bar ***or*** camelCase ***\*now\*\^\\\!***"
     )
-    assert render_plain(words).endswith("camelCase *now*")
+    assert render_plain(words).endswith(r"camelCase *now*^\!")
     assert render_plain(words_for("!command now")) == " !command now"
-    assert render_marked(words_for("#command now"), [], {}, [False, False], False) == " #command now"
+    assert render_meltdown(
+        words_for("#command now"), [], [0], [False, False], polarity_threshold=0.4, summary=False
+    ) == " #command now"
+
+
+@pytest.mark.parametrize(("score", "marker"), [(-0.4, "^"), (0.39, "*"), (0.4, "!")])
+def test_meltdown_wraps_words_and_phrases_at_each_level(score: float, marker: str) -> None:
+    words = words_for("keep this Casey here")
+    assert render_meltdown(
+        words, [Span(0, 0, 1), Span(1, 1, 2), Span(2, 3, 3)], [score], [False] * len(words),
+        polarity_threshold=0.4, summary=False,
+    ) == f"{marker}keep{marker} {marker * 2}this{marker * 2} {marker * 3}Casey here{marker * 3}"
+
+
+def test_meltdown_full_example() -> None:
+    words = words_for("okay why is the login test still failing I asked you to fix that an hour ago just revert the whole thing")
+    words = [replace(word, sentence_idx=int(idx >= 17)) for idx, word in enumerate(words)]
+    assert render_meltdown(
+        words, [Span(6, 7, 3), Span(14, 16, 2), Span(20, 20, 1)], [-0.5, 0],
+        [idx in (1, 17) for idx in range(len(words))], polarity_threshold=0.4, summary=False,
+    ) == "okay … why is the login test ^^^still failing^^^ I asked you to fix that ^^an hour ago^^ … just revert the *whole* thing"
 
 
 def test_budget_prefers_strong_words_and_bridges_only_with_room() -> None:
@@ -180,31 +200,17 @@ def test_vader_sign(sentence: str, sign: int) -> None:
     assert np.sign(Vader().score([sentence])[0]) == sign
 
 
-def test_tone_tags_require_polarity_and_strong_emphasis() -> None:
-    words = [
-        Word("awful", 0, 0.5, 1, 0),
-        Word("love", 1.5, 2, 1, 1),
-        Word("great", 2, 2.5, 1, 2),
-    ]
-    spans = [Span(0, 0, 2), Span(1, 1, 3), Span(2, 2, 1)]
-    tags = tone_tags(words, spans, [-0.4, 0.4, 0.8], Config())
-    assert tags == {0: "frustrated", 1: "excited"}
-    assert render_marked(words, spans, tags, [False, True, False], False) == (
-        "[frustrated] **awful** [/] … [excited] ***LOVE*** [/] *great*"
-    )
-
-
-def test_tone_tags_are_opt_in(tmp_path: Path) -> None:
+def test_meltdown_uses_sentence_polarity_by_default(tmp_path: Path) -> None:
     audio, transcriber = tones(gain=10 ** (12 / 20))
     transcriber.words[2] = replace(transcriber.words[2], text="hate")
     default = run(audio, Config(), transcriber=transcriber)
     assert default.sentence_polarity[0] < -0.4
-    assert default.tags == {}
+    assert default.text == default.meltdown
+    assert default.text.split()[2] == "^^hate^^"
     path = tmp_path / "config.toml"
-    path.write_text("tags = true\n", encoding="utf-8")
-    enabled = run(audio, Config.load(path), transcriber=transcriber)
-    assert enabled.tags == {0: "frustrated"}
-    assert "[frustrated]" in enabled.text
+    path.write_text('mode = "meltdown"\npolarity_threshold = 1.0\n', encoding="utf-8")
+    neutral = run(audio, Config.load(path), transcriber=transcriber)
+    assert neutral.text.split()[2] == "**hate**"
 
 
 def test_speaker_baseline_blends_at_twenty_and_keeps_last_two_hundred(tmp_path: Path) -> None:
@@ -227,7 +233,7 @@ def test_debug_includes_alignment_and_pause_and_short_audio_is_discarded() -> No
     debug = json.loads(result.text)
     assert debug["words"][1]["start"] == 1.2
     assert debug["prosody"][1]["pause_before_ms"] == pytest.approx(800)
-    assert debug["marked"] == "hello … again"
+    assert debug["meltdown"] == "hello … again"
     assert json.loads(run(np.zeros(SR // 4), config).text)["words"] == []
 
 
@@ -237,3 +243,11 @@ def test_init_preserves_content_and_is_idempotent(tmp_path: Path) -> None:
     assert install_preamble(path)
     assert not install_preamble(path)
     assert path.read_text(encoding="utf-8") == f"# Existing\n\n{PREAMBLE}\n"
+
+
+def test_init_stdout_explains_meltdown(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["init", "--stdout"]) == 0
+    preamble = capsys.readouterr().out
+    for phrase in ("Meltdown", "plain-text", "any text box", "on both sides", "* = firm", "! = excited",
+                   "^ = annoyed", "increasing intensity", "… = a long pause"):
+        assert phrase in preamble

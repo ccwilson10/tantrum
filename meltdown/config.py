@@ -3,18 +3,17 @@ from pathlib import Path
 import tomllib
 from typing import Literal
 
-Mode = Literal["marked", "plain", "debug"]
+Mode = Literal["meltdown", "plain", "debug"]
 Backend = Literal["moonshine", "whisper"]
-CONFIG_PATH = Path.home() / ".config/tantrum/config.toml"
+CONFIG_PATH = Path.home() / ".config/meltdown/config.toml"
 
 
 @dataclass(frozen=True)
 class Config:
     hotkey: str = "right_option"
     model: str = "base.en"
-    mode: Mode = "marked"
+    mode: Mode = "meltdown"
     summary: bool = False
-    tags: bool = False
     max_marked_fraction: float = 0.25
     thresholds: tuple[float, float, float] = (1.0, 1.75, 2.5)
     weights: dict[str, float] = field(
@@ -25,8 +24,8 @@ class Config:
     asr: Backend = "moonshine"
 
     def __post_init__(self) -> None:
-        if self.mode not in ("marked", "plain", "debug"):
-            raise ValueError("mode must be marked, plain, or debug")
+        if self.mode not in ("meltdown", "plain", "debug"):
+            raise ValueError("mode must be meltdown, plain, or debug")
         if self.asr not in ("moonshine", "whisper"):
             raise ValueError("asr must be moonshine or whisper")
         if not 0 <= self.max_marked_fraction <= 1:

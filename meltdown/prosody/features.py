@@ -4,7 +4,7 @@ import re
 import numpy as np
 from numpy.typing import NDArray
 
-from tantrum.asr.base import Word
+from ..asr.base import Word
 
 
 @dataclass(frozen=True)

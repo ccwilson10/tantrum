@@ -59,17 +59,3 @@ def find_spans(words: list[Word], scores: list[float], pauses: list[bool], confi
         else:
             spans.append(Span(idx, idx, level))
     return spans
-
-
-def tone_tags(words: list[Word], spans: list[Span], polarity: list[float], config: Config) -> dict[int, str]:
-    tags = {}
-    for span in spans:
-        if span.level < 2:
-            continue
-        sentence = words[span.start_word].sentence_idx
-        score = polarity[sentence]
-        if score < 0 and score <= -config.polarity_threshold:
-            tags[sentence] = "frustrated"
-        elif score > 0 and score >= config.polarity_threshold:
-            tags[sentence] = "excited"
-    return tags
