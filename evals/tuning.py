@@ -56,7 +56,7 @@ def check_tones(tones, context):
 
 def score(clips, labels):
     true_positive = predicted = actual = flat_strong = 0
-    tone_tp = tone_predicted = tone_actual = 0
+    tone_tp = tone_predicted = tone_actual = tone_mismatches = 0
     seen = set()
     for clip in clips:
         clip_id = clip["id"]
@@ -80,10 +80,12 @@ def score(clips, labels):
         flat_strong += label["flat"] and any(level >= 2 for level in levels)
 
         tones = clip["sentence_tones"]
+        expected_tones = label["sentence_tones"]
         check_tones(tones, clip_id)
-        if len(tones) != len(label["sentence_tones"]):
+        if len(tones) != len(expected_tones):
             raise ValueError(f"{clip_id}: output and label sentence counts differ")
-        actual_tones = {(i, tone) for i, tone in enumerate(label["sentence_tones"]) if tone is not None}
+        tone_mismatches += sum(expected != emitted for expected, emitted in zip(expected_tones, tones))
+        actual_tones = {(i, tone) for i, tone in enumerate(expected_tones) if tone is not None}
         predicted_tones = {(i, tone) for i, tone in enumerate(tones) if tone is not None}
         tone_tp += len(actual_tones & predicted_tones)
         tone_predicted += len(predicted_tones)
@@ -96,7 +98,7 @@ def score(clips, labels):
         "recall": true_positive / actual,
         "flat_clips_with_level_2_or_3": flat_strong,
         "tone_f1": (2 * tone_tp / (tone_predicted + tone_actual)) if tone_predicted + tone_actual else 0.0,
-        "false_tones": tone_predicted - tone_tp,
+        "tone_mismatches": tone_mismatches,
     }
 
 
@@ -122,7 +124,7 @@ def tune(runs_path, labels_dir):
         metrics = results[candidate]
         return (
             metrics["recall"], metrics["precision"], metrics["tone_f1"],
-            -metrics["false_tones"], candidate == DEFAULT,
+            -metrics["tone_mismatches"], candidate == DEFAULT,
         )
 
     best = max((candidate for candidate in GRID if results[candidate]["eligible"]), key=rank, default=None)
