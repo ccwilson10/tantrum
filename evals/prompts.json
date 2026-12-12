@@ -1,0 +1,62 @@
+[
+  {
+    "id": "login-test",
+    "priority": "Revert only the last login test change; do not revert the implementation.",
+    "plain": "The login test still fails after the last change. Please revert only the test change and leave the implementation as it is.",
+    "marked": "The login test still fails after the last change. Please revert **only the test change** and leave the implementation as it is."
+  },
+  {
+    "id": "public-api",
+    "priority": "Keep the public API unchanged, even if that limits the refactor.",
+    "plain": "Could you simplify this parser while keeping the public API exactly the same? Feel free to move the internal helpers.",
+    "marked": "Could you simplify this parser while keeping the **public API exactly the same**? Feel free to move the internal helpers."
+  },
+  {
+    "id": "queue-debug",
+    "priority": "Explain the likely cause before making any edits.",
+    "plain": "The worker sometimes drops a job when it reconnects. Before editing anything tell me what you think is causing it and how you would check.",
+    "marked": "The worker sometimes drops a job when it reconnects. ***BEFORE EDITING ANYTHING*** … tell me what you think is causing it and how you would check."
+  },
+  {
+    "id": "latency",
+    "priority": "Optimize tail latency, not the mean.",
+    "plain": "The endpoint is fast on average but some requests still feel slow. Look for a change that improves tail latency rather than average latency.",
+    "marked": "The endpoint is fast on average but some requests still feel slow. Look for a change that improves **tail latency** rather than average latency."
+  },
+  {
+    "id": "auth-boundary",
+    "priority": "Keep changes in auth_service.py and avoid touching the routes.",
+    "plain": "Can you fix the session refresh in auth_service.py and keep the routes untouched? I want the behavior to be consistent for every caller.",
+    "marked": "Can you fix the session refresh in auth_service.py and keep the **routes untouched**? I want the behavior to be consistent for every caller."
+  },
+  {
+    "id": "offline-path",
+    "priority": "Keep the feature usable offline, without a new hosted service.",
+    "plain": "I love that the import finally works offline. Add a progress indicator but please keep the whole flow offline and do not add a service.",
+    "marked": "[excited] I love that the import finally **works offline**. [/] Add a progress indicator but please **keep the whole flow offline** and do not add a service."
+  },
+  {
+    "id": "migration-review",
+    "priority": "Start the review with rollback safety, not style issues.",
+    "plain": "Can you review this migration? Start with rollback safety and then mention any style issues if you think they are worth fixing.",
+    "marked": "Can you review this migration? Start with **rollback safety** and then mention any style issues if you think they are worth fixing."
+  },
+  {
+    "id": "small-patch",
+    "priority": "Fix only the empty-state crash rather than redesigning the component.",
+    "plain": "I am frustrated that the empty state still crashes after the redesign. Please fix just the crash and leave the layout alone.",
+    "marked": "[frustrated] I am frustrated that the empty state **still crashes** after the redesign. [/] Please fix **just the crash** and leave the layout alone."
+  },
+  {
+    "id": "regression-test",
+    "priority": "Add a regression test that fails before the fix.",
+    "plain": "The cache returns stale data right after the update. Please write a test that fails before the fix and then make the smallest change.",
+    "marked": "The cache returns stale data right after the update. Please write a **test that fails before the fix** and then make the smallest change."
+  },
+  {
+    "id": "accessibility",
+    "priority": "Keyboard-only operation is more important than mouse polish.",
+    "plain": "Please polish the dialog so it is usable with only a keyboard. The mouse interaction is nice but keeping focus predictable matters more right now.",
+    "marked": "Please polish the dialog so it is usable with **only a keyboard**. The mouse interaction is nice but keeping *focus predictable* matters more right now."
+  }
+]

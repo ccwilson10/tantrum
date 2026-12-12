@@ -58,6 +58,25 @@ def run(
     elapsed("asr")
     features = align(extract(audio, SAMPLE_RATE), words) if words else []
     elapsed("prosody")
+    result = finalize(words, features, config, polarity, baseline=baseline, timings=timings)
+    if timings is not None:
+        timings["pipeline"] = (perf_counter() - start) * 1000
+    return result
+
+
+def finalize(
+    words: list[Word], features: list[WordProsody], config: Config, polarity: Polarity, *,
+    baseline: Baseline | None = None, timings: dict[str, float] | None = None,
+) -> Result:
+    previous = perf_counter()
+
+    def elapsed(stage: str) -> None:
+        nonlocal previous
+        if timings is not None:
+            now = perf_counter()
+            timings[stage] = (now - previous) * 1000
+            previous = now
+
     normalized = normalize(features, baseline or [])
     elapsed("normalize")
 
@@ -83,6 +102,4 @@ def run(
     else:
         result.text = plain if config.mode == "plain" else marked
     elapsed("render")
-    if timings is not None:
-        timings["pipeline"] = (perf_counter() - start) * 1000
     return result
