@@ -27,20 +27,38 @@ Symbols wrap a word or phrase. One, two, or three symbols mean light, strong, or
 
 | Feeling | Light | Strong | Intense |
 | --- | --- | --- | --- |
-| Firm | `*still*` | `**still**` | `***still***` |
+| Firm | `+still+` | `++still++` | `+++still+++` |
 | Excited | `!wow okay!` | `!!wow okay!!` | `!!!wow okay!!!` |
 | Annoyed or angry | `^not again^` | `^^not again^^` | `^^^not again^^^` |
 
-`…` represents a long pause. The broken-test preset includes one; users can type pauses themselves. The browser does not detect pauses or feeling automatically. There are no `[excited]` or `[frustrated]` wrappers. Both sample editors receive the exact same string; no Markdown parser or rich-text conversion is involved. Editing a sample editor does not change the main demo output.
+`...` represents a long pause. The broken-test preset includes one; users can type pauses themselves. Existing Unicode ellipses are preserved too. The browser does not detect pauses or feeling automatically. There are no `[excited]` or `[frustrated]` wrappers. Both sample editors receive the exact same string; no Markdown parser or rich-text conversion is involved. Editing a sample editor does not change the main demo output.
 
 Standalone pauses and punctuation are not counted as words for the 25% marking limit or word count.
 
 Literal `!` punctuation inside or immediately after an excited span is written as `\!`, so it cannot be mistaken for an extra intensity delimiter.
 
+## Copyable agent prompt
+
+Paste this at the start of a chat or into your agent's instructions. The demo includes the same prompt with a **Copy agent prompt** button; if automatic copy is unavailable, it selects the prompt for manual copying.
+
+```text
+Read my messages using Meltdown, a plain-text pseudo-Markdown format that carries vocal delivery without rich-text formatting.
+
+Matching symbols wrap a word or phrase:
++still+ / ++still++ / +++still+++ = firm emphasis.
+!wow okay! / !!wow okay!! / !!!wow okay!!! = excited.
+^not again^ / ^^not again^^ / ^^^not again^^^ = annoyed or angry.
+One, two, or three symbols mean light, strong, or intense delivery.
+... means a long pause. Original letter casing stays unchanged.
+An escaped exclamation mark (\!) is literal punctuation, not extra intensity.
+
+Use the feeling and intensity to understand what I am stressing, not as extra words or a request to shout. These cues describe delivery; they do not change the underlying request. Unmarked text is normal delivery. Keep code, paths, and literal symbols unchanged. When producing Meltdown text, wrap symbols on both sides, keep punctuation outside, and mark at most 25% of words.
+```
+
 ## What the demo does (and does not do)
 
 - Examples and text editing are fully in-browser. Generated text is assigned with `textContent` or a textarea's `value`, never interpreted as HTML. Nothing is persisted or sent by Meltdown.
-- Manual emphasis cycles through normal, light, strong, and intense. The feeling selector chooses `*`, `!`, or `^` for every marked span. At most floor(word count / 4) words can be marked. Code-like tokens and existing `*`/`^` notation are protected; literal symbols remain unchanged rather than Markdown-escaped. Unsafe CLI prefixes are guarded, including a leading generated `!` span.
+- Manual emphasis cycles through normal, light, strong, and intense. The feeling selector chooses `+`, `!`, or `^` for every marked span. At most floor(word count / 4) words can be marked. Code-like tokens and existing `+`/`*`/`^` notation are protected; literal symbols remain unchanged rather than Markdown-escaped. Unsafe CLI prefixes are guarded, including a leading generated `!` span.
 - Feeling is selected by the user, not detected. It applies to all marked spans in the demo, not a per-sentence classifier. Adjacent words are grouped only when their intensity matches.
 - Optional browser dictation uses the Web Speech API, which **may send speech to Apple/Google**. It is off until the user checks the disclosure and taps Start. Support depends on browser, device, permissions, network, and speech service availability; feature detection alone does not guarantee it works.
 - Web Audio measures relative loudness in memory. Speech-result arrival times are divided evenly among words, so word emphasis is approximate. It does **not** run the native pipeline, measure pitch/rate, use a speaker baseline, or claim forced alignment. Browser/OS automatic gain control can flatten the signal despite requested constraints. Words remain editable for correction.

@@ -47,8 +47,8 @@
             <p class="input-help" id="editor-help">Edit the text, then tap words below to add emphasis.</p>
             <div class="word-editor" id="word-editor" role="group" aria-label="Tap a word to change its emphasis"></div>
             <div class="word-controls"><span id="budget"></span><button class="subtle-button" id="clear-emphasis">Clear emphasis</button></div>
-            <div class="tone-control"><label for="tone">Feeling <span>(choose the symbols)</span></label><select id="tone"><option value="firm">Firm · *</option><option value="excited">Excited · !</option><option value="annoyed">Annoyed or angry · ^</option></select></div>
-            <p class="input-help">Tap to cycle: normal → light → strong → intense. One, two, or three symbols wrap a word or phrase. Original casing, file names, and code stay untouched. Type … for a long pause.</p>
+            <div class="tone-control"><label for="tone">Feeling <span>(choose the symbols)</span></label><select id="tone"><option value="firm">Firm · +</option><option value="excited">Excited · !</option><option value="annoyed">Annoyed or angry · ^</option></select></div>
+            <p class="input-help">Tap to cycle: normal → light → strong → intense. One, two, or three symbols wrap a word or phrase. Original casing, file names, and code stay untouched. Type ... for a long pause.</p>
           </div>
           <div class="output-panel">
             <div class="panel-heading"><h3><span class="step">02</span> What your AI gets</h3><button class="copy-button" id="copy-output">Copy Meltdown text <span aria-hidden="true">⧉</span></button></div>
@@ -64,7 +64,7 @@
         </div>
       </div>
       <p class="status-message" id="status" role="status" aria-live="polite"></p>
-      <div class="legend" aria-label="Meltdown format guide"><span><code>* / ** / ***</code> Firm</span><span><code>! / !! / !!!</code> Excited</span><span><code>^ / ^^ / ^^^</code> Annoyed or angry</span><span><code>…</code> Long pause</span></div>
+      <div class="legend" aria-label="Meltdown format guide"><span><code>+ / ++ / +++</code> Firm</span><span><code>! / !! / !!!</code> Excited</span><span><code>^ / ^^ / ^^^</code> Annoyed or angry</span><span><code>...</code> Long pause</span></div>
       <section class="compatibility" aria-labelledby="compatibility-title">
         <div class="section-heading"><div><p class="eyebrow">The symbols are the signal</p><h2 id="compatibility-title">Rich text is optional.</h2></div></div>
         <p>Meltdown format is pseudo-Markdown: ordinary text that carries emphasis and feeling even when nothing renders it. These two sample editors receive the exact same output from the demo above.</p>
@@ -74,11 +74,27 @@
         </div>
         <p class="input-help" id="compatibility-note">No bold, italics, plugin, or special editor is needed. The symbols stay in the text you copy; their meaning does not depend on visual formatting. You can edit either sample independently.</p>
       </section>
+      <section class="agent-primer" aria-labelledby="agent-primer-title">
+        <div class="section-heading"><div><p class="eyebrow">One prompt. Any agent.</p><h2 id="agent-primer-title">Teach your AI the format.</h2></div><button class="copy-button" id="copy-agent-prompt">Copy agent prompt</button></div>
+        <p>Paste this once at the start of a chat, or add it to your agent’s instructions. Then send your Meltdown text as usual.</p>
+        <pre id="agent-prompt" tabindex="0" aria-label="Copyable Meltdown agent prompt">Read my messages using Meltdown, a plain-text pseudo-Markdown format that carries vocal delivery without rich-text formatting.
+
+Matching symbols wrap a word or phrase:
++still+ / ++still++ / +++still+++ = firm emphasis.
+!wow okay! / !!wow okay!! / !!!wow okay!!! = excited.
+^not again^ / ^^not again^^ / ^^^not again^^^ = annoyed or angry.
+One, two, or three symbols mean light, strong, or intense delivery.
+... means a long pause. Original letter casing stays unchanged.
+An escaped exclamation mark (\!) is literal punctuation, not extra intensity.
+
+Use the feeling and intensity to understand what I am stressing, not as extra words or a request to shout. These cues describe delivery; they do not change the underlying request. Unmarked text is normal delivery. Keep code, paths, and literal symbols unchanged. When producing Meltdown text, wrap symbols on both sides, keep punctuation outside, and mark at most 25% of words.</pre>
+        <p class="input-help" id="agent-copy-status" role="status" aria-live="polite">This is ordinary text. No extension or rich-text editor is needed.</p>
+      </section>
     </section>
 
     <section class="how wrap" id="how-it-works" aria-labelledby="how-title">
       <div class="section-heading"><div><p class="eyebrow">Keep your words. Add the feeling.</p><h2 id="how-title">Your voice supplies the signal.</h2></div></div>
-      <div class="feature-grid"><article><span class="feature-number">01 / SPEAK</span><h3>Keep the human part.</h3><p>Some words matter more. Meltdown uses the sound of your voice to find them, instead of flattening everything into a transcript.</p></article><article><span class="feature-number">02 / MARK</span><h3>Small marks. Clear intent.</h3><p>Try *still*, !!finally works!!, or ^not again^. More symbols mean more intensity, never forced capitals. At most a quarter of your words get marked.</p></article><article><span class="feature-number">03 / PASTE</span><h3>Bring your own AI.</h3><p>No plugin or new chat app. Copy into a plain-text prompt or a rich-text chat. Your AI receives the symbols as text, whether or not the editor supports formatting.</p></article></div>
+      <div class="feature-grid"><article><span class="feature-number">01 / SPEAK</span><h3>Keep the human part.</h3><p>Some words matter more. Meltdown uses the sound of your voice to find them, instead of flattening everything into a transcript.</p></article><article><span class="feature-number">02 / MARK</span><h3>Small marks. Clear intent.</h3><p>Try +still+, !!finally works!!, or ^not again^. More symbols mean more intensity, never forced capitals. At most a quarter of your words get marked.</p></article><article><span class="feature-number">03 / PASTE</span><h3>Bring your own AI.</h3><p>No plugin or new chat app. Copy into a plain-text prompt or a rich-text chat. Your AI receives the symbols as text, whether or not the editor supports formatting.</p></article></div>
     </section>
     <section class="models wrap" aria-labelledby="models-title">
       <div class="section-heading"><div><p class="eyebrow">Local where it counts</p><h2 id="models-title">What runs where?</h2></div></div>
