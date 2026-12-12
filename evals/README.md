@@ -7,11 +7,16 @@ Run from the repo root with Python 3.10+. The CLI uses only the standard library
 1. Run `python -m evals sheets ../meltdown-run/submissions`. The ten authored,
    dictation-style prompt pairs use the same words in plain and marked form;
    they are not recordings or measured pipeline outputs. Meltdown's
-   pseudo-Markdown is plain text and needs no rich-text editor: append
-   `*`, `**`, or `***` for firm emphasis; `!`, `!!`, or `!!!` for excitement;
-   or `^`, `^^`, or `^^^` for annoyance or anger. The suffix goes after the
-   word or final word of a phrase, before any trailing punctuation
-   (`works offline!!.`); `…` is a long pause. Capitalization stays unchanged.
+   pseudo-Markdown is plain text and needs no rich-text editor. Wrap the word
+   or phrase on both sides with matching symbols; repeat them one to three
+   times for intensity:
+
+   - Firm: `*still*`, `**still**`, `***still***`.
+   - Excited: `!wow okay!`, `!!wow okay!!`, `!!!wow okay!!!`.
+   - Annoyed or angry: `^hmm that's annoying^`, `^^why is this broken^^`, `^^^im so angry^^^`.
+   - Long pause: `…`.
+
+   Keep the original capitalization at every level.
 2. Follow each sheet's instructions. Run both variants in independent sessions
    with identical model, starting workspace, and settings (including preamble,
    if any). Record those settings for publication. Complete all 60 responses

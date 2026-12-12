@@ -14,7 +14,10 @@ def collected(tmp_path):
     for path in sorted(sheets.glob("*.json")):
         sheet = read_json(path)
         if path.stem == "devin":
-            assert any("* ! ^ … remain literal" in step for step in sheet["steps"])
+            assert any(
+                "**check** … !!works!! ^^still broken^^" in step and "* ! ^ … remain literal" in step
+                for step in sheet["steps"]
+            )
             sheet["literal_markup"] = True
         rows = sheet["submissions"]
         assert len(rows) == 20
@@ -23,7 +26,11 @@ def collected(tmp_path):
         for prompt_id, variant in prompts:
             if variant == "marked":
                 marked = prompts[prompt_id, variant]
-                prompt, count = re.subn(r"(?<=\w)(\*{1,3}|!{1,3}|\^{1,3})(?=[\s.?]|$)|(?<= )…(?= )", "", marked)
+                prompt, count = re.subn(
+                    r"(?<!\S)(\*{1,3}|!{1,3}|\^{1,3})(\w(?:[^*!^…]*?\w)?)\1(?=[\s.?]|$)|(?<= )…(?= )",
+                    r"\2",
+                    marked,
+                )
                 assert count > 0
                 assert prompt.split() == prompts[prompt_id, "plain"].split()
         for index, row in enumerate(rows):

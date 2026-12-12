@@ -26,7 +26,7 @@ def submission_sheets(output_dir):
         if agent == "devin":
             steps.append(
                 "Paste this sample into the composer without sending it: "
-                "check** … works!! still broken^^. Verify that * ! ^ … remain literal "
+                "**check** … !!works!! ^^still broken^^. Verify that * ! ^ … remain literal "
                 "characters, not formatting, then clear the composer. "
                 "Record true or false in literal_markup; report a failure even if you continue."
             )
