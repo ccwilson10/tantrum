@@ -1,7 +1,7 @@
 // Pure demo logic. No audio, network calls, or user data are retained here.
 export const MARKING_FRACTION = 0.25;
 export const PRESETS = {
-  frustrated: { text: 'Okay, … why is the login test still failing? I asked you to fix this yesterday.', marks: { 7: 2, 8: 2, 15: 1 }, tone: 'annoyed' },
+  frustrated: { text: 'Okay, ... why is the login test still failing? I asked you to fix this yesterday.', marks: { 7: 2, 8: 2, 15: 1 }, tone: 'annoyed' },
   excited: { text: 'Oh, that finally works! This is exactly what I was hoping we could build.', marks: { 2: 2, 6: 1 }, tone: 'excited' },
   neutral: { text: 'Please keep the change small and leave auth_service.py exactly as it is.', marks: { 4: 1 }, tone: 'firm' },
 };
@@ -13,7 +13,7 @@ export function tokenize(text) {
 export function protectedToken(text) {
   // Ignore terminal punctuation; preserve identifiers, paths, calls, and camelCase.
   const bare = text.replace(/[.,!?;:]+$/, '');
-  return !/[\p{L}\p{N}]/u.test(text) || /[.\/_()\\*^]|::|[a-z][A-Z]/.test(bare) || text.startsWith('/');
+  return !/[\p{L}\p{N}]/u.test(text) || /[.\/_()\\*^+]|::|[a-z][A-Z]/.test(bare) || text.startsWith('/');
 }
 
 export function wordCount(words) { return words.filter(word => /[\p{L}\p{N}]/u.test(word.text)).length; }
@@ -36,7 +36,7 @@ export function renderMeltdown(words, tone = 'firm') {
     // The symbols themselves carry the signal; no rich-text rendering or caps.
     const punctuation = phrase.match(/[.,!?;:]+$/)?.[0] || '';
     if (punctuation) phrase = phrase.slice(0, -punctuation.length);
-    const symbol = tone === 'excited' ? '!' : tone === 'annoyed' || tone === 'angry' ? '^' : '*';
+    const symbol = tone === 'excited' ? '!' : tone === 'annoyed' || tone === 'angry' ? '^' : '+';
     const marks = symbol.repeat(level);
     // Literal ! punctuation must not become another excitement delimiter.
     const escapeLiteral = text => symbol === '!' ? text.replaceAll('!', '\\!') : text;

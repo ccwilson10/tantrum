@@ -6,7 +6,7 @@ test('preset output has meaningful emphasis within the 25% word limit', () => {
   for (const preset of Object.values(PRESETS)) {
     const words = tokenize(preset.text).map((word, index) => ({ ...word, level: preset.marks[index] || 0 }));
     assert.ok(words.filter(word => word.level).length <= markingBudget(words));
-    assert.ok(renderMeltdown(words, preset.tone).includes({ firm: '*', excited: '!', annoyed: '^' }[preset.tone]));
+    assert.ok(renderMeltdown(words, preset.tone).includes({ firm: '+', excited: '!', annoyed: '^' }[preset.tone]));
   }
 });
 
@@ -25,7 +25,7 @@ test('code tokens and literal symbols survive verbatim without HTML interpretati
 
 test('rendering enforces marking budget and safe command prefixes', () => {
   const words = tokenize('!please really fix this login issue right now').map(word => ({ ...word, level: 3 }));
-  assert.equal(renderMeltdown(words), '***!please really*** fix this login issue right now');
+  assert.equal(renderMeltdown(words), '+++!please really+++ fix this login issue right now');
   assert.equal(renderMeltdown(tokenize('/command')), ' /command');
   assert.equal(renderMeltdown(tokenize('#heading')), ' #heading');
   assert.equal(renderMeltdown(tokenize('!shell')), ' !shell');
@@ -36,13 +36,13 @@ test('rendering enforces marking budget and safe command prefixes', () => {
 
 test('punctuation stays outside marks and line breaks are preserved', () => {
   const words = tokenize('Please fix this\nnow!'); words[3].level = 3;
-  assert.equal(renderMeltdown(words), 'Please fix this\n***now***!');
+  assert.equal(renderMeltdown(words), 'Please fix this\n+++now+++!');
 });
 
 test('adjacent words keep their individually selected emphasis levels', () => {
   const words = tokenize('Please really fix this test for me now');
   words[1].level = 1; words[2].level = 3;
-  assert.equal(renderMeltdown(words), 'Please *really* ***fix*** this test for me now');
+  assert.equal(renderMeltdown(words), 'Please +really+ +++fix+++ this test for me now');
 });
 
 test('standalone punctuation cannot produce empty emphasis delimiters', () => {
@@ -52,7 +52,7 @@ test('standalone punctuation cannot produce empty emphasis delimiters', () => {
 });
 
 test('Meltdown wraps all three symbol families at each intensity without caps or tone tags', () => {
-  for (const [tone, symbol] of [['firm', '*'], ['excited', '!'], ['annoyed', '^'], ['angry', '^']]) {
+  for (const [tone, symbol] of [['firm', '+'], ['excited', '!'], ['annoyed', '^'], ['angry', '^']]) {
     for (const level of [1, 2, 3]) {
       const words = tokenize('Please keep these words'); words[1].level = level;
       const marks = symbol.repeat(level);
@@ -60,8 +60,15 @@ test('Meltdown wraps all three symbol families at each intensity without caps or
     }
   }
   const words = tokenize('Please Keep these words'); words[1].level = 3;
-  assert.equal(renderMeltdown(words), 'Please ***Keep*** these words');
-  assert.ok(renderMeltdown(tokenize(PRESETS.frustrated.text)).includes('…'));
+  assert.equal(renderMeltdown(words), 'Please +++Keep+++ these words');
+  assert.ok(renderMeltdown(tokenize(PRESETS.frustrated.text)).includes('...'));
+});
+
+test('literal plus notation and C++ are not wrapped again', () => {
+  const words = tokenize('Please keep +existing+ C++ and a+b exactly as written');
+  words[2].level = 3; words[3].level = 3; words[5].level = 3;
+  assert.equal(renderMeltdown(words), 'Please keep +existing+ C++ and a+b exactly as written');
+  for (const token of ['+existing+', '++existing++', '+++existing+++', 'C++', 'a+b']) assert.equal(protectedToken(token), true);
 });
 
 test('Meltdown preserves phrase spans and guards generated command-like excitement', () => {

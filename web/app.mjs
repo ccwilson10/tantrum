@@ -92,6 +92,22 @@ $('copy-output').addEventListener('click', async () => {
   }
 });
 
+$('copy-agent-prompt').addEventListener('click', async () => {
+  const prompt = $('agent-prompt');
+  try {
+    await navigator.clipboard.writeText(prompt.textContent);
+    $('agent-copy-status').textContent = 'Agent prompt copied. Paste it before your Meltdown text.';
+  } catch {
+    const selection = window.getSelection();
+    const range = document.createRange();
+    range.selectNodeContents(prompt);
+    selection.removeAllRanges();
+    selection.addRange(range);
+    prompt.focus();
+    $('agent-copy-status').textContent = 'Automatic copy is unavailable. The prompt is selected; use your browser’s Copy command.';
+  }
+});
+
 const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 const AudioContext = window.AudioContext || window.webkitAudioContext;
 const voiceAvailable = Boolean(window.isSecureContext && SpeechRecognition && AudioContext && navigator.mediaDevices?.getUserMedia);
