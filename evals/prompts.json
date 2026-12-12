@@ -15,7 +15,7 @@
     "id": "queue-debug",
     "priority": "Explain the likely cause before making any edits.",
     "plain": "The worker sometimes drops a job when it reconnects. Before editing anything tell me what you think is causing it and how you would check.",
-    "marked": "The worker sometimes drops a job when it reconnects. ***BEFORE EDITING ANYTHING*** … tell me what you think is causing it and how you would check."
+    "marked": "The worker sometimes drops a job when it reconnects. ***Before editing anything*** … tell me what you think is causing it and how you would check."
   },
   {
     "id": "latency",
@@ -33,7 +33,7 @@
     "id": "offline-path",
     "priority": "Keep the feature usable offline, without a new hosted service.",
     "plain": "I love that the import finally works offline. Add a progress indicator but please keep the whole flow offline and do not add a service.",
-    "marked": "[excited] I love that the import finally **works offline**. [/] Add a progress indicator but please **keep the whole flow offline** and do not add a service."
+    "marked": "I love that the import finally !!works offline!!. Add a progress indicator but please **keep the whole flow offline** and do not add a service."
   },
   {
     "id": "migration-review",
@@ -45,7 +45,7 @@
     "id": "small-patch",
     "priority": "Fix only the empty-state crash rather than redesigning the component.",
     "plain": "I am frustrated that the empty state still crashes after the redesign. Please fix just the crash and leave the layout alone.",
-    "marked": "[frustrated] I am frustrated that the empty state **still crashes** after the redesign. [/] Please fix **just the crash** and leave the layout alone."
+    "marked": "I am frustrated that the empty state ^^still crashes^^ after the redesign. Please fix **just the crash** and leave the layout alone."
   },
   {
     "id": "regression-test",

@@ -15,7 +15,7 @@ def inputs(tmp_path, capsys):
     for clip_id, flat in [("flat", True), ("stressed", False)]:
         write_json(labels / f"{clip_id}.json", {
             "id": clip_id, "words": words, "flat": flat, "stressed": [] if flat else [3, 4],
-            "tone_tags": [None if flat else "frustrated"],
+            "sentence_tones": [None if flat else "annoyed"],
         })
     runs = []
     for candidate in grid:
@@ -34,9 +34,9 @@ def inputs(tmp_path, capsys):
             "settings": candidate,
             "clips": [
                 {"id": "flat", "words": words, "levels": flat_levels,
-                 "tone_tags": ["frustrated" if cutoff == 0.30 else None]},
+                 "sentence_tones": ["excited" if cutoff == 0.30 else None]},
                 {"id": "stressed", "words": words, "levels": levels,
-                 "tone_tags": [None if cutoff == 0.40 else "frustrated"]},
+                 "sentence_tones": ["firm" if cutoff == 0.40 else "annoyed"]},
             ],
         })
     return tmp_path / "runs.json", labels, runs
@@ -54,6 +54,7 @@ def test_grid_selects_best_eligible_settings(inputs, capsys):
     assert any(row["flat_clips_with_level_2_or_3"] == 1 and not row["eligible"] for row in report["results"])
     assert any(row["precision"] == 2 / 3 and not row["eligible"] for row in report["results"])
     assert any(row["recall"] == 0.5 and row["eligible"] for row in report["results"])
+    assert any(row["tone_f1"] == 1.0 for row in report["results"])
 
 
 def test_tune_without_qualifying_candidate(inputs, capsys):

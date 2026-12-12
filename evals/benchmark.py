@@ -8,10 +8,16 @@ from .json_io import read_json, write_json
 
 AGENTS = {"claude-code": "Claude Code", "cursor": "Cursor", "devin": "Devin"}
 VARIANTS = ("plain", "marked")
+FORMAT = "meltdown-wrapped-v1"
 
 
 def load_prompts():
     return read_json(Path(__file__).with_name("prompts.json"))
+
+
+def require_format(data, artifact):
+    if not isinstance(data, dict) or data.get("format") != FORMAT:
+        raise ValueError(f"{artifact}: expected format {FORMAT}; regenerate with the current benchmark")
 
 
 def submission_sheets(output_dir):
@@ -22,11 +28,12 @@ def submission_sheets(output_dir):
             "Start a fresh session for each submission; send only the supplied prompt.",
             "Paste the response body verbatim into response (not the prompt or UI metadata).",
         ]
-        sheet = {"agent": name, "steps": steps, "submissions": []}
+        sheet = {"format": FORMAT, "agent": name, "steps": steps, "submissions": []}
         if agent == "devin":
             steps.append(
-                "Paste a marked prompt into the composer. Before sending, verify that "
-                "asterisks and tone-tag brackets remain literal characters, not formatting. "
+                "Paste this sample into the composer without sending it: "
+                "**check** … !!works!! ^^still broken^^. Verify that * ! ^ … remain literal "
+                "characters, not formatting, then clear the composer. "
                 "Record true or false in literal_markup; report a failure even if you continue."
             )
             sheet["literal_markup"] = None
@@ -49,6 +56,7 @@ def blind(sheets_dir, packet_path, key_path, seed):
     pairs = []
     for agent, name in AGENTS.items():
         sheet = read_json(sheets_dir / f"{agent}.json")
+        require_format(sheet, f"{name} submission sheet")
         if sheet["agent"] != name:
             raise ValueError(f"{agent}: unexpected agent name")
         collected = {}
@@ -81,13 +89,14 @@ def blind(sheets_dir, packet_path, key_path, seed):
             ))
     rng.shuffle(pairs)
     packet = {
+        "format": FORMAT,
         "instructions": (
             "Choose the response that better addresses the stated speaker priority. "
             "Set choice to A, B, or tie for every pair; leave all other fields unchanged."
         ),
         "pairs": [],
     }
-    key = {"devin_literal_markup": literal_markup, "pairs": {}}
+    key = {"format": FORMAT, "devin_literal_markup": literal_markup, "pairs": {}}
     packet["packet_id"] = key["packet_id"] = uuid4().hex
     for number, (pair, mapping) in enumerate(pairs, 1):
         review_id = f"pair-{number:02d}"
@@ -100,6 +109,8 @@ def blind(sheets_dir, packet_path, key_path, seed):
 def summarize(packet_path, key_path):
     packet = read_json(packet_path)
     key = read_json(key_path)
+    require_format(packet, "review packet")
+    require_format(key, "private key")
     if packet["packet_id"] != key["packet_id"]:
         raise ValueError("review packet and private key do not match")
     counts = {agent: Counter() for agent in AGENTS}
@@ -125,5 +136,5 @@ def summarize(packet_path, key_path):
         for name, count in rows
     )
     status = "passed" if key["devin_literal_markup"] else "failed"
-    lines.extend(("", f"Devin composer literal asterisk/bracket check: {status}."))
+    lines.extend(("", f"Devin composer literal Meltdown symbol check (* ! ^ …): {status}."))
     return "\n".join(lines)

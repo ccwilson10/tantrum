@@ -9,7 +9,7 @@ GRID = tuple(product(
     (0.20, DEFAULT[1], 0.30),
     (0.30, DEFAULT[2], 0.50),
 ))
-TAGS = (None, "frustrated", "excited")
+TONES = (None, "firm", "excited", "annoyed")
 
 
 def settings_json(settings):
@@ -40,7 +40,7 @@ def load_labels(labels_dir):
             raise ValueError(f"{path}: expected distinct zero-based stressed word indices")
         if type(label["flat"]) is not bool or (label["flat"] and stressed):
             raise ValueError(f"{path}: flat must be boolean; flat clips have no stressed words")
-        check_tags(label["tone_tags"], path)
+        check_tones(label["sentence_tones"], path)
         labels[clip_id] = label
     if not any(label["flat"] for label in labels.values()) or not any(
         label["stressed"] for label in labels.values()
@@ -49,14 +49,14 @@ def load_labels(labels_dir):
     return labels
 
 
-def check_tags(tags, context):
-    if not isinstance(tags, list) or not tags or any(tag not in TAGS for tag in tags):
-        raise ValueError(f"{context}: expected a list of sentence tags (null, frustrated, excited)")
+def check_tones(tones, context):
+    if not isinstance(tones, list) or not tones or any(tone not in TONES for tone in tones):
+        raise ValueError(f"{context}: expected a list of sentence tones (null, firm, excited, annoyed)")
 
 
 def score(clips, labels):
     true_positive = predicted = actual = flat_strong = 0
-    tag_tp = tag_predicted = tag_actual = 0
+    tone_tp = tone_predicted = tone_actual = 0
     seen = set()
     for clip in clips:
         clip_id = clip["id"]
@@ -79,15 +79,15 @@ def score(clips, labels):
         actual += len(stressed)
         flat_strong += label["flat"] and any(level >= 2 for level in levels)
 
-        tags = clip["tone_tags"]
-        check_tags(tags, clip_id)
-        if len(tags) != len(label["tone_tags"]):
+        tones = clip["sentence_tones"]
+        check_tones(tones, clip_id)
+        if len(tones) != len(label["sentence_tones"]):
             raise ValueError(f"{clip_id}: output and label sentence counts differ")
-        actual_tags = {(i, tag) for i, tag in enumerate(label["tone_tags"]) if tag is not None}
-        predicted_tags = {(i, tag) for i, tag in enumerate(tags) if tag is not None}
-        tag_tp += len(actual_tags & predicted_tags)
-        tag_predicted += len(predicted_tags)
-        tag_actual += len(actual_tags)
+        actual_tones = {(i, tone) for i, tone in enumerate(label["sentence_tones"]) if tone is not None}
+        predicted_tones = {(i, tone) for i, tone in enumerate(tones) if tone is not None}
+        tone_tp += len(actual_tones & predicted_tones)
+        tone_predicted += len(predicted_tones)
+        tone_actual += len(actual_tones)
 
     if seen != labels.keys():
         raise ValueError(f"missing output clips: {sorted(labels.keys() - seen)}")
@@ -95,8 +95,8 @@ def score(clips, labels):
         "precision": true_positive / predicted if predicted else 0.0,
         "recall": true_positive / actual,
         "flat_clips_with_level_2_or_3": flat_strong,
-        "tone_tag_f1": (2 * tag_tp / (tag_predicted + tag_actual)) if tag_predicted + tag_actual else 0.0,
-        "false_tone_tags": tag_predicted - tag_tp,
+        "tone_f1": (2 * tone_tp / (tone_predicted + tone_actual)) if tone_predicted + tone_actual else 0.0,
+        "false_tones": tone_predicted - tone_tp,
     }
 
 
@@ -121,8 +121,8 @@ def tune(runs_path, labels_dir):
     def rank(candidate):
         metrics = results[candidate]
         return (
-            metrics["recall"], metrics["precision"], metrics["tone_tag_f1"],
-            -metrics["false_tone_tags"], candidate == DEFAULT,
+            metrics["recall"], metrics["precision"], metrics["tone_f1"],
+            -metrics["false_tones"], candidate == DEFAULT,
         )
 
     best = max((candidate for candidate in GRID if results[candidate]["eligible"]), key=rank, default=None)
