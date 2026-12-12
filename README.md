@@ -1,6 +1,8 @@
 # Meltdown
 
-Meltdown turns speech into text and marks emphasis, tone, and pauses. I got the idea watching xQc build a Roblox game with agent swarms.
+Expressive transcription for agents.
+
+Meltdown turns speech into text and marks emphasis, tone, and pauses, so an agent knows how you said something, not only what you said. I got the idea watching xQc build a Roblox game with agent swarms.
 
 ## Meltdown format
 
