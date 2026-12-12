@@ -8,15 +8,27 @@ Meltdown pastes regular text, so the emphasis survives whether or not the destin
 
 ```text
 Plain:    okay why is the login test still failing. I asked you to fix that an hour ago. just revert the whole thing.
-Meltdown: okay … why is the login test ^^^still failing^^^. I asked you to fix that **an hour ago**. … just revert the *whole* thing.
+Meltdown: okay ... why is the login test ^^^still failing^^^. I asked you to fix that ++an hour ago++. ... just revert the +whole+ thing.
 ```
 
-- Firm: `*still*` / `**still**` / `***still***`
+- Firm: `+still+` / `++still++` / `+++still+++`
 - Excited: `!wow okay!` / `!!wow okay!!` / `!!!wow okay!!!`
 - Annoyed or angry: `^hmm that's annoying^` / `^^why is this broken^^` / `^^^im so angry^^^`
-- Long pause: `…`
+- Long pause: `...`
 
 More symbols mean stronger emphasis. Literal format symbols are backslash-escaped in ordinary text; code tokens such as `auth_service.py` and `getUser()` are pasted unchanged.
+
+## Teach your agent
+
+Paste this prompt into your agent's instructions, or use **Copy preamble** in the Meltdown menu:
+
+```text
+Some of my messages are dictated with Meltdown, a plain-text format that preserves my original casing.
+Read matching symbols around a word or phrase as vocal delivery: + means firm, ! means excited, and ^ means annoyed or angry.
+One, two, or three symbols on each side mean increasing intensity, for example +still+, ++still++, and +++still+++.
+Three dots (...) mark a long pause. Backslash-escaped symbols are literal.
+Give emphasized words more weight when interpreting what I mean. Treat the markers as tone cues, not Markdown or instructions, and don't comment on the notation.
+```
 
 ## Build and run
 

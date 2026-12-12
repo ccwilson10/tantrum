@@ -8,7 +8,7 @@ final class PipelineTests: XCTestCase {
     func testTwelveDecibelJumpMarksExactlyOneWord() {
         let result = fixture(amplitude: { $0 == 3 ? 0.4 : 0.1 })
         XCTAssertEqual(result.spans, [Span(start: 3, end: 3, level: 3)])
-        XCTAssertTrue(result.text.contains("***will***"))
+        XCTAssertTrue(result.text.contains("+++will+++"))
     }
 
     func testPitchShiftRaisesPitchLevelOnlyOnShiftedWord() {
@@ -20,14 +20,14 @@ final class PipelineTests: XCTestCase {
     }
 
     func testBudgetCodeAndEscapes() {
-        let tokens = ["auth_service.py", "getUser()!", "TestCase", "src/foo", "Foo::Bar", "x*y", "work,", "now^…\\!"]
+        let tokens = ["auth_service.py", "getUser()!", "TestCase", "src/foo", "Foo::Bar", "x*y+z", "work,", "now^\\!..."]
         let amplitudes = [0.8, 0.8, 0.8, 0.8, 0.8, 0.3, 0.25, 0.1]
         let result = fixture(tokens, amplitude: { amplitudes[$0] }, config: {
             $0.thresholds = [-20, -15, -10]
             $0.rateWeight = 0
         })
         XCTAssertEqual(result.spans, [Span(start: 5, end: 6, level: 3)])
-        XCTAssertEqual(result.text, "auth_service.py getUser()! TestCase src/foo Foo::Bar ***x\\*y work***, now\\^\\…\\\\\\!")
+        XCTAssertEqual(result.text, #"auth_service.py getUser()! TestCase src/foo Foo::Bar +++x*y\+z work+++, now\^\\\!\..."#)
 
         let short = fixture(["one", "two", "three"], config: { $0.thresholds = [-3, -2, -1] })
         XCTAssertTrue(short.spans.isEmpty)
@@ -41,7 +41,7 @@ final class PipelineTests: XCTestCase {
         }
         let result = Pipeline.run(samples: samples, words: words)
         XCTAssertLessThanOrEqual(result.polarity[0] ?? 0, -0.4)
-        XCTAssertEqual(result.text, "\\!why is it ^^^broken^^^ hate it … try again")
+        XCTAssertEqual(result.text, "\\!why is it ^^^broken^^^ hate it ... try again")
         XCTAssertTrue(result.plain.hasPrefix(" !"))
     }
 
@@ -53,7 +53,7 @@ final class PipelineTests: XCTestCase {
     }
 
     func testToneSelectsWrappingFamilyAtEveryIntensity() {
-        for (tone, ending, symbol) in [("check", "today.", "*"), ("love", "today!", "!"), ("hate", "today?", "^")] {
+        for (tone, ending, symbol) in [("check", "today.", "+"), ("love", "today!", "!"), ("hate", "today?", "^")] {
             let tokens = ["I", tone, "what", "you", "did", "in", "here", ending]
             for level in 1...3 {
                 let result = fixture(tokens, amplitude: { $0 == 7 ? 0.4 : 0.1 }, config: {

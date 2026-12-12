@@ -131,10 +131,10 @@ public enum Pipeline {
     private static func escape(_ text: Substring) -> String {
         var result = ""
         for character in text {
-            if "\\*!^…".contains(character) { result.append("\\") }
+            if "\\+!^".contains(character) { result.append("\\") }
             result.append(character)
         }
-        return result
+        return result.replacingOccurrences(of: "...", with: "\\...")
     }
 
     private static func render(_ words: [Word], _ features: [Features], _ spans: [Span],
@@ -144,11 +144,11 @@ public enum Pipeline {
         var closing = ""
         var end = -1
         for (i, word) in words.enumerated() {
-            if i > 0 && features[i].pause >= config.pauseSeconds { parts.append("…") }
+            if i > 0 && features[i].pause >= config.pauseSeconds { parts.append("...") }
             var opening = ""
             if let span = starts[i] {
                 let score = polarity[word.sentence, default: 0]
-                let symbol = score >= config.polarityThreshold ? "!" : (score <= -config.polarityThreshold ? "^" : "*")
+                let symbol = score >= config.polarityThreshold ? "!" : (score <= -config.polarityThreshold ? "^" : "+")
                 opening = String(repeating: symbol, count: span.level)
                 closing = opening
                 end = span.end
