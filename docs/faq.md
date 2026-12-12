@@ -8,9 +8,9 @@
 
 **Can it tell if I'm angry or sarcastic?** No. Marks such as `^^not again^^` combine how much you stressed the words with how positive or negative the words sound. They do not tell the agent exactly what you feel.
 
-**Do I need an internet connection?** Native dictation requires the Mac's English on-device speech recognition to be available; it does not fall back to network recognition. Downloading the app, fetching a model for the Python CLI on first use, or checking for app updates uses the network.
+**Do I need an internet connection?** Native dictation requires the Mac's English on-device speech recognition to be available; it does not fall back to network recognition. The Python CLI may need a connection to fetch a model on first use.
 
-**What platforms does it ship on?** The desktop release starts with macOS; use the compatibility notes attached to the DMG. The Python reference CLI is for development, not an equivalent desktop installer.
+**What can I run?** The [Mac app builds from source](../macos/README.md) on macOS 13 or later. The [Python CLI](../CONTRIBUTING.md#reference-cli-setup) works with audio files, and the [browser demo](../web/) lets you try the format.
 
 ## Teach your agent
 
