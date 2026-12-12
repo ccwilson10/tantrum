@@ -86,6 +86,35 @@ def test_blind_requires_composer_check(tmp_path, collected, capsys):
     assert not packet.exists() and not key.exists()
 
 
+def test_blind_rejects_legacy_sheets(tmp_path, collected, capsys):
+    devin = collected / "devin.json"
+    sheet = read_json(devin)
+    del sheet["format"]
+    devin.unlink()
+    write_json(devin, sheet)
+    packet, key = tmp_path / "review.json", tmp_path / "key.json"
+    with pytest.raises(SystemExit, match="2"):
+        main(["blind", str(collected), str(packet), str(key)])
+    assert "Devin submission sheet: expected format meltdown-wrapped-v1" in capsys.readouterr().err
+    assert not packet.exists() and not key.exists()
+
+
+@pytest.mark.parametrize("legacy_artifact, name", [("packet", "review packet"), ("key", "private key")])
+def test_summarize_rejects_legacy_artifacts(tmp_path, collected, capsys, legacy_artifact, name):
+    packet, key = tmp_path / "review.json", tmp_path / "key.json"
+    assert main(["blind", str(collected), str(packet), str(key)]) == 0
+    path = packet if legacy_artifact == "packet" else key
+    data = read_json(path)
+    del data["format"]
+    path.unlink()
+    write_json(path, data)
+    with pytest.raises(SystemExit, match="2"):
+        main(["summarize", str(packet), str(key)])
+    result = capsys.readouterr()
+    assert f"{name}: expected format meltdown-wrapped-v1" in result.err
+    assert not result.out
+
+
 def test_summarize_requires_completed_judgments(tmp_path, collected, capsys):
     packet, key = tmp_path / "review.json", tmp_path / "key.json"
     assert main(["blind", str(collected), str(packet), str(key)]) == 0

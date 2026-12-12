@@ -22,6 +22,8 @@ Run from the repo root with Python 3.10+. The CLI uses only the standard library
    if any). Record those settings for publication. Complete all 60 responses
    across Claude Code, Cursor, and Devin, and record whether Devin's composer
    preserves the literal `* ! ^ …` symbols as `true` or `false`.
+   Regenerate any sheets and review artifacts from older benchmark formats;
+   they do not verify the current markup.
 3. Run `python -m evals blind ../meltdown-run/submissions ../meltdown-run/review.json ../meltdown-run/private/key.json`.
    Share **only** the review packet. Keep sheets, key, and any optional
    `--seed` private. The packet shuffles pairs and A/B positions and omits
