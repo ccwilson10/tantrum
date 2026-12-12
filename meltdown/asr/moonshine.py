@@ -41,7 +41,7 @@ class MoonshineTranscriber:
         try:
             from moonshine_voice import ModelArch, Transcriber, get_model_for_language
         except ImportError as error:
-            raise RuntimeError("Install Tantrum with the [moonshine] extra, or use --asr whisper.") from error
+            raise RuntimeError("Install Meltdown with the [moonshine] extra, or use --asr whisper.") from error
 
         path, arch = get_model_for_language("en", ModelArch.TINY_STREAMING, include_word_timestamps=True)
         self._model = Transcriber(path, arch, options={

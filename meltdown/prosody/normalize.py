@@ -9,7 +9,7 @@ from numpy.typing import NDArray
 
 from .features import WordProsody
 
-BASELINE_PATH = Path.home() / ".tantrum/baseline.json"
+BASELINE_PATH = Path.home() / ".meltdown/baseline.json"
 _BASELINE_VERSION = 2
 _FLOORS = np.array([3.0, 1.0, 1.5, 2.0])
 Baseline = list[list[float | None]]

@@ -8,10 +8,10 @@ from .asr import load_transcriber
 from .asr.base import Transcriber, Word
 from .capture import MIN_SECONDS, SAMPLE_RATE
 from .config import Config
-from .fuse import Span, find_spans, intensities, tone_tags
+from .fuse import Span, find_spans, intensities
 from .prosody.features import WordProsody, align, extract
 from .prosody.normalize import Baseline, Normalized, normalize
-from .render import render_marked, render_plain
+from .render import render_meltdown, render_plain
 from .sentiment.base import Polarity
 from .sentiment.vader import load_vader
 
@@ -22,10 +22,9 @@ class Result:
     intensity: list[float] = field(default_factory=list)
     spans: list[Span] = field(default_factory=list)
     sentence_polarity: list[float] = field(default_factory=list)
-    tags: dict[int, str] = field(default_factory=dict)
     text: str = ""
     plain: str = ""
-    marked: str = ""
+    meltdown: str = ""
     prosody: list[WordProsody] = field(default_factory=list)
     normalized: list[Normalized] = field(default_factory=list)
 
@@ -91,15 +90,15 @@ def finalize(
     scores = intensities(normalized, config)
     pauses = [feature.pause_before_ms >= config.pause_ms for feature in features]
     spans = find_spans(words, scores, pauses, config)
-    tags = tone_tags(words, spans, sentence_polarity, config) if config.tags else {}
     elapsed("fuse")
 
     plain = render_plain(words)
-    marked = render_marked(words, spans, tags, pauses, config.summary)
-    result = Result(words, scores, spans, sentence_polarity, tags, "", plain, marked, features, normalized)
+    meltdown = render_meltdown(words, spans, sentence_polarity, pauses,
+                               polarity_threshold=config.polarity_threshold, summary=config.summary)
+    result = Result(words, scores, spans, sentence_polarity, "", plain, meltdown, features, normalized)
     if config.mode == "debug":
         result.text = json.dumps(asdict(result), ensure_ascii=False, indent=2)
     else:
-        result.text = plain if config.mode == "plain" else marked
+        result.text = plain if config.mode == "plain" else meltdown
     elapsed("render")
     return result

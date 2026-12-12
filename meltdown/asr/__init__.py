@@ -1,6 +1,6 @@
 from functools import lru_cache
 
-from tantrum.config import Backend
+from ..config import Backend
 
 from .base import Transcriber
 

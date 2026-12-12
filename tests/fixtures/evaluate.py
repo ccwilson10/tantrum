@@ -5,10 +5,10 @@ import re
 
 import numpy as np
 
-from tantrum.asr.base import Word
-from tantrum.capture import decode
-from tantrum.config import Config
-from tantrum.pipeline import run
+from meltdown.asr.base import Word
+from meltdown.capture import decode
+from meltdown.config import Config
+from meltdown.pipeline import run
 
 
 class ReferenceTranscriber:
@@ -48,7 +48,7 @@ def main() -> None:
                 false_positive += 1
         false_negative += len(missing)
         flat_strong += int(not fixture["stressed_words"] and any(span.level >= 2 for span in result.spans))
-        print(f"{sidecar.stem}: {result.marked}")
+        print(f"{sidecar.stem}: {result.meltdown}")
         if args.detail:
             for word, features, z, score in zip(result.words, result.prosody, result.normalized, result.intensity):
                 pitch = "/".join("-" if cue is None else f"{cue:+.2f}" for cue in (z.pitch_level, z.pitch_range))

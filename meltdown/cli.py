@@ -31,7 +31,7 @@ def install_preamble(path: Path) -> bool:
 def _bench(config: Config, runs: int) -> None:
     if runs < 1:
         raise ValueError("--runs must be at least 1")
-    with as_file(files("tantrum").joinpath("sample.wav")) as sample:
+    with as_file(files("meltdown").joinpath("sample.wav")) as sample:
         start = perf_counter()
         audio = decode(sample)
         decoded = (perf_counter() - start) * 1000
@@ -69,11 +69,11 @@ def _bench(config: Config, runs: int) -> None:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="tantrum")
+    parser = argparse.ArgumentParser(prog="meltdown")
     commands = parser.add_subparsers(dest="command", required=True)
     file = commands.add_parser("file", help="Transcribe and mark an audio file")
     file.add_argument("path", type=Path)
-    file.add_argument("--mode", choices=("marked", "plain", "debug"))
+    file.add_argument("--mode", choices=("meltdown", "plain", "debug"))
     file.add_argument("--stdout", action="store_true", help="Print instead of pasting (file always prints)")
     file.add_argument("--no-baseline", action="store_true", help="Do not read or update speaker history")
     init = commands.add_parser("init", help="Add the markup preamble to this project")
@@ -84,7 +84,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     commands.add_parser("listen", help="Live dictation (not available in the file reference build)")
     for command in (file, bench):
         command.add_argument("--asr", choices=("moonshine", "whisper"))
-        command.add_argument("--tags", action=argparse.BooleanOptionalAction, help="Enable VADER tone tags")
     try:
         args = parser.parse_args(argv)
         if args.command == "init":
@@ -95,12 +94,10 @@ def main(argv: Sequence[str] | None = None) -> int:
                 print(f"{'Updated' if changed else 'Already set up:'} {args.target}")
             return 0
         if args.command == "listen":
-            raise ValueError("Live dictation is not available yet. Use tantrum file or the browser demo.")
+            raise ValueError("Live dictation is not available yet. Use meltdown file or the browser demo.")
         config = Config.load()
         if args.asr:
             config = replace(config, asr=args.asr)
-        if args.tags is not None:
-            config = replace(config, tags=args.tags)
         if args.command == "bench":
             _bench(config, args.runs)
         elif args.command == "file":
@@ -115,5 +112,5 @@ def main(argv: Sequence[str] | None = None) -> int:
                 print(result.text)
         return 0
     except (OSError, RuntimeError, ValueError, TypeError) as error:
-        print(f"tantrum: {error}", file=sys.stderr)
+        print(f"meltdown: {error}", file=sys.stderr)
         return 1

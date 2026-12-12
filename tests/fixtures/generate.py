@@ -133,7 +133,7 @@ def boosted() -> None:
 
 
 def main() -> None:
-    save(ROOT / "tantrum/sample.wav", say(BENCH_TEXT))
+    save(ROOT / "meltdown/sample.wav", say(BENCH_TEXT))
     for lead, target, tail in LINES:
         parts = [trim(say(chunk)) for chunk in (lead, target, tail)]
         for stressed in (False, True):
