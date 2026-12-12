@@ -35,7 +35,7 @@ struct Shortcut: Codable, Equatable {
 }
 
 final class HotKey {
-    private static let id = EventHotKeyID(signature: 0x544E5452, id: 1)
+    private static let id = EventHotKeyID(signature: 0x4D4C5444, id: 1)
     private var handler: EventHandlerRef?
     private var hotKey: EventHotKeyRef?
     private(set) var status: OSStatus = noErr

@@ -5,15 +5,15 @@
     <key>CFBundleDevelopmentRegion</key>
     <string>en</string>
     <key>CFBundleDisplayName</key>
-    <string>Tantrum</string>
+    <string>Meltdown</string>
     <key>CFBundleExecutable</key>
-    <string>Tantrum</string>
+    <string>Meltdown</string>
     <key>CFBundleIdentifier</key>
-    <string>ai.tantrum.macos</string>
+    <string>ai.meltdown.macos</string>
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
     <key>CFBundleName</key>
-    <string>Tantrum</string>
+    <string>Meltdown</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
@@ -25,10 +25,10 @@
     <key>LSUIElement</key>
     <true/>
     <key>NSMicrophoneUsageDescription</key>
-    <string>Tantrum records your voice only while dictating, testing, or calibrating.</string>
+    <string>Meltdown records your voice only while dictating, testing, or calibrating.</string>
     <key>NSSpeechRecognitionUsageDescription</key>
-    <string>Tantrum transcribes English speech on this Mac without sending your recordings to a server.</string>
+    <string>Meltdown transcribes English speech on this Mac without sending your recordings to a server.</string>
     <key>NSHumanReadableCopyright</key>
-    <string>Copyright 2026 Tantrum contributors. MIT license.</string>
+    <string>Copyright 2026 Meltdown contributors. MIT license.</string>
 </dict>
 </plist>
