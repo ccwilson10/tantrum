@@ -1,4 +1,4 @@
-import { PRESETS, tokenize, protectedToken, markingBudget, renderMarkdown, estimateEmphasis } from './core.mjs';
+import { PRESETS, tokenize, protectedToken, markingBudget, renderMeltdown, estimateEmphasis } from './core.mjs';
 
 const $ = id => document.getElementById(id);
 const transcript = $('transcript');
@@ -15,7 +15,10 @@ function notify(message) {
 }
 
 function updateOutput() {
-  $('output').textContent = renderMarkdown(words, tone.value) || 'Your words will appear here.';
+  const output = renderMeltdown(words, tone.value);
+  $('output').textContent = output || 'Your words will appear here.';
+  $('plain-preview').value = output;
+  $('rich-preview').textContent = output;
   $('copy-output').disabled = words.length === 0;
   const count = words.filter(word => word.level > 0).length;
   $('budget').textContent = `${count} of ${words.length} words marked · 25% max`;
@@ -33,7 +36,7 @@ function drawWords() {
     button.dataset.level = word.level;
     button.disabled = protectedToken(word.text);
     button.title = button.disabled ? 'Code and file names stay unchanged' : 'Tap to cycle emphasis';
-    button.setAttribute('aria-label', `${word.text}: ${['normal', 'emphasis', 'strong', 'shouting'][word.level]}${button.disabled ? ', protected code' : ', change emphasis'}`);
+    button.setAttribute('aria-label', `${word.text}: ${['normal', 'light', 'strong', 'intense'][word.level]}${button.disabled ? ', protected text' : ', change emphasis'}`);
     button.addEventListener('click', () => {
       if (!word.level && words.filter(item => item.level > 0).length >= markingBudget(words)) {
         notify(words.length < 4 ? 'Add at least four words to mark one while keeping the 25% limit.' : 'At the 25% limit. Clear another word before marking this one.');
@@ -68,16 +71,16 @@ transcript.addEventListener('input', () => {
 tone.addEventListener('change', () => { currentPreset = null; updateOutput(); });
 $('clear-emphasis').addEventListener('click', () => {
   words.forEach(word => { word.level = 0; });
-  tone.value = '';
+  tone.value = 'firm';
   currentPreset = null;
   drawWords();
-  notify('Emphasis and tone cleared.');
+  notify('Emphasis cleared.');
 });
 $('copy-output').addEventListener('click', async () => {
-  const output = renderMarkdown(words, tone.value);
+  const output = renderMeltdown(words, tone.value);
   try {
     await navigator.clipboard.writeText(output);
-    notify('Markdown copied. Paste it into your AI chat.');
+    notify('Meltdown text copied. Paste into a plain-text field or rich-text editor.');
   } catch {
     const selection = window.getSelection();
     const range = document.createRange();
@@ -85,7 +88,7 @@ $('copy-output').addEventListener('click', async () => {
     selection.removeAllRanges();
     selection.addRange(range);
     $('output').focus();
-    notify('Automatic copy is unavailable. The Markdown is selected; use your browser’s Copy command.');
+    notify('Automatic copy is unavailable. The text is selected; use your browser’s Copy command.');
   }
 });
 
@@ -132,7 +135,7 @@ function finishVoice(session) {
   if (session.segments.length && !session.cancelled && !session.error) {
     words = estimateEmphasis(session.segments, session.samples);
     transcript.value = words.map(word => word.before + word.text).join('').trim();
-    tone.value = '';
+    tone.value = 'firm';
     currentPreset = null;
     drawWords();
     if (!session.error) voiceStatus.textContent = 'Done. Review the transcript and adjust emphasis before copying. Tone is yours to choose.';
