@@ -2,7 +2,7 @@
 import AVFoundation
 import Foundation
 import Speech
-import TantrumCore
+import MeltdownCore
 
 enum CaptureError: LocalizedError {
     case microphone, offlineSpeech, noSpeech, timedOut
@@ -21,7 +21,7 @@ final class Capture {
     private let engine = AVAudioEngine()
     private let request = SFSpeechAudioBufferRecognitionRequest()
     private let audioLock = NSLock()
-    private let analysis = DispatchQueue(label: "ai.tantrum.prosody", qos: .userInitiated)
+    private let analysis = DispatchQueue(label: "ai.meltdown.prosody", qos: .userInitiated)
     private var prosody = Prosody()
     private var task: SFSpeechRecognitionTask?
     private var converter: AVAudioConverter?

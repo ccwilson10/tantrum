@@ -2,7 +2,7 @@
 set -euo pipefail
 
 if [[ $(uname -s) != Darwin ]]; then
-    echo "Bundling Tantrum.app requires macOS." >&2
+    echo "Bundling Meltdown.app requires macOS." >&2
     exit 1
 fi
 
@@ -14,11 +14,11 @@ case "${1:-}" in
     *) echo "Usage: $0 [--universal]" >&2; exit 2 ;;
 esac
 
-swift build -c release --product Tantrum ${arch[@]+"${arch[@]}"}
+swift build -c release --product Meltdown ${arch[@]+"${arch[@]}"}
 bin=$(swift build -c release --show-bin-path ${arch[@]+"${arch[@]}"})
-app="dist/Tantrum.app"
+app="dist/Meltdown.app"
 mkdir -p "$app/Contents/MacOS"
-cp "$bin/Tantrum" "$app/Contents/MacOS/Tantrum"
+cp "$bin/Meltdown" "$app/Contents/MacOS/Meltdown"
 cp Info.plist "$app/Contents/Info.plist"
 /usr/bin/codesign --force --sign - "$app"
 /usr/bin/codesign --verify --strict "$app"

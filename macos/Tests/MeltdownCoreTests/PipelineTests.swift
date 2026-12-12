@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import TantrumCore
+@testable import MeltdownCore
 
 final class PipelineTests: XCTestCase {
     private let labels = ["this", "test", "still", "will", "not", "work", "for", "us"]
@@ -8,7 +8,7 @@ final class PipelineTests: XCTestCase {
     func testTwelveDecibelJumpMarksExactlyOneWord() {
         let result = fixture(amplitude: { $0 == 3 ? 0.4 : 0.1 })
         XCTAssertEqual(result.spans, [Span(start: 3, end: 3, level: 3)])
-        XCTAssertTrue(result.text.contains("***WILL***"))
+        XCTAssertTrue(result.text.contains("***will***"))
     }
 
     func testPitchShiftRaisesPitchLevelOnlyOnShiftedWord() {
@@ -20,28 +20,28 @@ final class PipelineTests: XCTestCase {
     }
 
     func testBudgetCodeAndEscapes() {
-        let tokens = ["auth_service.py", "getUser()", "TestCase", "src/foo", "Foo::Bar", "x*y", "work", "now"]
+        let tokens = ["auth_service.py", "getUser()!", "TestCase", "src/foo", "Foo::Bar", "x*y", "work,", "now^…\\!"]
         let amplitudes = [0.8, 0.8, 0.8, 0.8, 0.8, 0.3, 0.25, 0.1]
         let result = fixture(tokens, amplitude: { amplitudes[$0] }, config: {
             $0.thresholds = [-20, -15, -10]
             $0.rateWeight = 0
         })
         XCTAssertEqual(result.spans, [Span(start: 5, end: 6, level: 3)])
-        XCTAssertEqual(result.text, "auth_service.py getUser() TestCase src/foo Foo::Bar ***X\\*Y WORK*** now")
+        XCTAssertEqual(result.text, "auth_service.py getUser()! TestCase src/foo Foo::Bar ***x\\*y work***, now\\^\\…\\\\\\!")
 
         let short = fixture(["one", "two", "three"], config: { $0.thresholds = [-3, -2, -1] })
         XCTAssertTrue(short.spans.isEmpty)
     }
 
-    func testPauseTagsAndCommandSafety() {
+    func testPauseAndCommandSafety() {
         let samples = tone(count: 8) { i in i == 3 ? 0.4 : 0.1 }
         let words = ["!why", "is", "it", "broken", "hate", "it", "try", "again"].enumerated().map { i, word in
             let start = Double(i) * 0.5 + (i >= 6 ? 0.8 : 0)
             return Word(word, start: start, end: start + 0.5, sentence: i >= 6 ? 1 : 0)
         }
         let result = Pipeline.run(samples: samples, words: words)
-        XCTAssertEqual(result.tags, [0: "frustrated"])
-        XCTAssertEqual(result.text, "[frustrated] !why is it ***BROKEN*** hate it [/] … try again")
+        XCTAssertLessThanOrEqual(result.polarity[0] ?? 0, -0.4)
+        XCTAssertEqual(result.text, "\\!why is it ^^^broken^^^ hate it … try again")
         XCTAssertTrue(result.plain.hasPrefix(" !"))
     }
 
@@ -49,7 +49,22 @@ final class PipelineTests: XCTestCase {
         let tokens = ["I", "hate", "that", "the", "login", "is", "still", "broken."]
         let result = fixture(tokens, amplitude: { $0 == 7 ? 0.4 : 0.1 })
         XCTAssertEqual(result.spans, [Span(start: 7, end: 7, level: 3)])
-        XCTAssertEqual(result.text, "[frustrated] I hate that the login is still ***BROKEN.*** [/]")
+        XCTAssertEqual(result.text, "I hate that the login is still ^^^broken^^^.")
+    }
+
+    func testToneSelectsWrappingFamilyAtEveryIntensity() {
+        for (tone, ending, symbol) in [("check", "today.", "*"), ("love", "today!", "!"), ("hate", "today?", "^")] {
+            let tokens = ["I", tone, "what", "you", "did", "in", "here", ending]
+            for level in 1...3 {
+                let result = fixture(tokens, amplitude: { $0 == 7 ? 0.4 : 0.1 }, config: {
+                    $0.thresholds = Array([1.0, 1.75, 2.5].prefix(level))
+                })
+                let punctuation = ending.hasSuffix("!") ? "\\!" : String(ending.suffix(1))
+                XCTAssertEqual(result.spans, [Span(start: 7, end: 7, level: level)])
+                let marks = String(repeating: symbol, count: level)
+                XCTAssertEqual(result.text, "I \(tone) what you did in here \(marks)today\(marks)\(punctuation)")
+            }
+        }
     }
 
     func testPolaritySignsAndNegation() {
@@ -95,7 +110,7 @@ final class PipelineTests: XCTestCase {
 
     private func fixture(_ tokens: [String]? = nil, amplitude: (Int) -> Double = { _ in 0.1 },
                          frequency: (Int) -> Double = { _ in 160 },
-                         config: (inout Configuration) -> Void = { _ in }) -> TantrumCore.Result {
+                         config: (inout Configuration) -> Void = { _ in }) -> MeltdownCore.Result {
         let words = tokens ?? labels
         var settings = Configuration()
         config(&settings)

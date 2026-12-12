@@ -5,9 +5,11 @@ import AVFoundation
 import Carbon.HIToolbox
 import ServiceManagement
 import Speech
-import TantrumCore
+import MeltdownCore
 
-final class TantrumController: NSObject, NSApplicationDelegate, NSMenuDelegate {
+final class MeltdownController: NSObject, NSApplicationDelegate, NSMenuDelegate {
+    private static let legacyBaselineAttemptedKey = "legacyBaselineImportAttempted"
+
     private enum Purpose: Equatable {
         case dictate, test, calibrate
         var prompt: String {
@@ -20,10 +22,10 @@ final class TantrumController: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private static let preamble = """
-    Some of my prompts are dictated with Tantrum, which marks how I said things.
-    *word* = emphasis, **word** = strong emphasis, ***WORD*** = said very loudly.
-    [frustrated]...[/] and [excited]...[/] mark the tone of a sentence. … = a long pause.
-    Treat emphasized parts as what matters most to me. Don't comment on the markup itself.
+    Some of my prompts are dictated with Meltdown in a plain-text pseudo-Markdown format.
+    Matching symbols wrap a word or phrase: *still* = firm, !wow okay! = excited,
+    ^that's annoying^ = annoyed or angry. One to three symbols on each side show intensity. … = a long pause.
+    Backslash-escaped symbols are literal. Prioritize what I emphasize without commenting on the format.
     """
 
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
@@ -33,6 +35,8 @@ final class TantrumController: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let prefs = UserDefaults.standard
     private let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-US"))
     private let baselineURL = FileManager.default.homeDirectoryForCurrentUser
+        .appendingPathComponent(".meltdown", isDirectory: true).appendingPathComponent("baseline.json")
+    private let legacyBaselineURL = FileManager.default.homeDirectoryForCurrentUser
         .appendingPathComponent(".tantrum", isDirectory: true).appendingPathComponent("baseline.json")
     private var baseline = SpeakerBaseline()
     private var shortcut = Shortcut.standard
@@ -48,10 +52,7 @@ final class TantrumController: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var toastPanel: NSPanel?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        if let data = try? Data(contentsOf: baselineURL),
-           let saved = try? JSONDecoder().decode(SpeakerBaseline.self, from: data) {
-            baseline = saved
-        }
+        restoreBaseline()
         if let data = prefs.data(forKey: "shortcut"),
            let saved = try? JSONDecoder().decode(Shortcut.self, from: data) { shortcut = saved }
         mode = OutputMode(rawValue: prefs.string(forKey: "mode") ?? "") ?? .marked
@@ -104,7 +105,7 @@ final class TantrumController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         add("Copy preamble", #selector(copyPreamble))
         add("Add to this project…", #selector(addPreamble))
         add("Remove all data…", #selector(removeData))
-        add("Quit Tantrum", #selector(NSApplication.terminate(_:)), target: NSApp)
+        add("Quit Meltdown", #selector(NSApplication.terminate(_:)), target: NSApp)
     }
 
     @discardableResult
@@ -118,9 +119,9 @@ final class TantrumController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let mic = AVCaptureDevice.authorizationStatus(for: .audio)
         let issue = mic == .denied || mic == .restricted || microphoneFailed
         let symbol = recording ? "mic.fill" : (capture == nil ? "waveform" : "ellipsis")
-        item.button?.image = NSImage(systemSymbolName: symbol, accessibilityDescription: "Tantrum")
+        item.button?.image = NSImage(systemSymbolName: symbol, accessibilityDescription: "Meltdown")
         item.button?.contentTintColor = recording || issue ? .systemRed : nil
-        item.button?.toolTip = issue ? CaptureError.microphone.localizedDescription : "Tantrum · hold \(shortcut.label)"
+        item.button?.toolTip = issue ? CaptureError.microphone.localizedDescription : "Meltdown · hold \(shortcut.label)"
     }
 
     private func hotKeyChanged(pressed: Bool) {
@@ -137,11 +138,11 @@ final class TantrumController: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func begin(_ purpose: Purpose) {
         guard capture == nil else { return }
         guard AVCaptureDevice.authorizationStatus(for: .audio) == .authorized else {
-            toast("Enable Microphone from the Tantrum menu.")
+            toast("Enable Microphone from the Meltdown menu.")
             return
         }
         guard SFSpeechRecognizer.authorizationStatus() == .authorized else {
-            toast("Enable Speech recognition from the Tantrum menu.")
+            toast("Enable Speech recognition from the Meltdown menu.")
             return
         }
         guard let recognizer, recognizer.supportsOnDeviceRecognition else {
@@ -227,6 +228,20 @@ final class TantrumController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
+    private func restoreBaseline() {
+        for url in [baselineURL, legacyBaselineURL] {
+            if url == legacyBaselineURL {
+                guard !prefs.bool(forKey: Self.legacyBaselineAttemptedKey) else { return }
+                prefs.set(true, forKey: Self.legacyBaselineAttemptedKey)
+            }
+            guard let data = try? Data(contentsOf: url),
+                  let saved = try? JSONDecoder().decode(SpeakerBaseline.self, from: data) else { continue }
+            baseline = saved
+            if url == legacyBaselineURL { _ = saveBaseline() }
+            return
+        }
+    }
+
     private func saveBaseline() -> Bool {
         do {
             try FileManager.default.createDirectory(at: baselineURL.deletingLastPathComponent(),
@@ -283,7 +298,7 @@ final class TantrumController: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func testLine() { begin(.test) }
     @objc private func calibrate() { begin(.calibrate) }
 
-    private func showTest(_ result: TantrumCore.Result) {
+    private func showTest(_ result: MeltdownCore.Result) {
         let alert = NSAlert()
         alert.messageText = "Test line"
         let container = NSView(frame: NSRect(x: 0, y: 0, width: 500, height: 140))
@@ -372,7 +387,7 @@ final class TantrumController: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func copyPreamble() {
         let board = NSPasteboard.general
         board.clearContents()
-        if board.setString(Self.preamble, forType: .string) { toast("Tantrum preamble copied.") }
+        if board.setString(Self.preamble, forType: .string) { toast("Meltdown preamble copied.") }
     }
 
     @objc private func addPreamble() {
@@ -399,7 +414,7 @@ final class TantrumController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         do {
             let current = try existing.map { try String(contentsOf: $0, encoding: .utf8) } ?? ""
             if current.contains(Self.preamble) {
-                toast("\(file.lastPathComponent) already has the Tantrum preamble.")
+                toast("\(file.lastPathComponent) already has the Meltdown preamble.")
                 return
             }
             let separator = current.isEmpty ? "" : (current.hasSuffix("\n") ? "\n" : "\n\n")
@@ -413,8 +428,8 @@ final class TantrumController: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func removeData() {
         guard capture == nil else { return }
         let alert = NSAlert()
-        alert.messageText = "Remove Tantrum data?"
-        alert.informativeText = "This resets the shortcut and setup and deletes the learned speaker baseline."
+        alert.messageText = "Remove Meltdown data?"
+        alert.informativeText = "This resets the shortcut and setup and deletes Meltdown’s local speaker baseline."
         alert.addButton(withTitle: "Cancel")
         alert.addButton(withTitle: "Remove Data")
         NSApp.activate(ignoringOtherApps: true)
@@ -426,13 +441,14 @@ final class TantrumController: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 try FileManager.default.removeItem(at: baselineURL)
             }
             for key in ["shortcut", "mode", "setupTested", "setupShown"] { prefs.removeObject(forKey: key) }
+            prefs.set(true, forKey: Self.legacyBaselineAttemptedKey)
             shortcut = .standard
             mode = .marked
             setupTested = false
             baseline = SpeakerBaseline()
             hotKey.register(shortcut)
             updateIcon()
-            toast("Tantrum data removed.")
+            toast("Meltdown data removed.")
         } catch {
             toast("Could not remove data: \(error.localizedDescription)")
         }

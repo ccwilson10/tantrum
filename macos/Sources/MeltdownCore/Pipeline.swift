@@ -6,7 +6,6 @@ public enum OutputMode: String, CaseIterable {
 
 public struct Configuration {
     public var mode: OutputMode = .marked
-    public var summary = false
     public var thresholds = [1.0, 1.75, 2.5]
     public var loudnessWeight = 0.5
     public var pitchWeight = 0.3
@@ -38,7 +37,6 @@ public struct Result {
     public let scores: [Scores]
     public let spans: [Span]
     public let polarity: [Int: Double]
-    public let tags: [Int: String]
     public let plain: String
     public let text: String
 }
@@ -72,25 +70,16 @@ public enum Pipeline {
         let polarity = Dictionary(grouping: words, by: \.sentence).mapValues {
             Sentiment.score($0.map(\.text).joined(separator: " "))
         }
-        var tags: [Int: String] = [:]
-        for span in spans where span.level >= 2 {
-            let sentence = words[span.start].sentence
-            if let score = polarity[sentence] {
-                if score <= -config.polarityThreshold { tags[sentence] = "frustrated" }
-                if score >= config.polarityThreshold { tags[sentence] = "excited" }
-            }
-        }
-
         let plain = protectPrefix(words.map(\.text).joined(separator: " "))
         let text: String
         switch config.mode {
         case .plain:
             text = plain
         case .marked, .debug:
-            text = render(words, features, spans, tags, config, scores)
+            text = render(words, features, spans, polarity, config, scores)
         }
         return Result(words: words, features: features, scores: scores, spans: spans,
-                      polarity: polarity, tags: tags, plain: plain, text: text)
+                      polarity: polarity, plain: plain, text: text)
     }
 
     private static func makeSpans(_ words: [Word], _ scores: [Scores], _ config: Configuration) -> [Span] {
@@ -130,36 +119,46 @@ public enum Pipeline {
 
     private static func isCode(_ text: String) -> Bool {
         if ["/", "_", "::", "()"].contains(where: { text.contains($0) }) { return true }
-        let suffix = text.reversed().prefix { ".?!…\"'”’)]".contains($0) }
-        if text.dropLast(suffix.count).contains(".") { return true }
+        if text[..<punctuationStart(in: text)].contains(".") { return true }
         return zip(text, text.dropFirst()).contains { $0.isLowercase && $1.isUppercase }
     }
 
+    private static func punctuationStart(in text: String) -> String.Index {
+        let suffix = text.reversed().prefix(while: \.isPunctuation)
+        return text.index(text.endIndex, offsetBy: -suffix.count)
+    }
+
+    private static func escape(_ text: Substring) -> String {
+        var result = ""
+        for character in text {
+            if "\\*!^…".contains(character) { result.append("\\") }
+            result.append(character)
+        }
+        return result
+    }
+
     private static func render(_ words: [Word], _ features: [Features], _ spans: [Span],
-                               _ tags: [Int: String], _ config: Configuration, _ scores: [Scores]) -> String {
+                               _ polarity: [Int: Double], _ config: Configuration, _ scores: [Scores]) -> String {
         let starts = Dictionary(uniqueKeysWithValues: spans.map { ($0.start, $0) })
         var parts: [String] = []
-        var span: Span?
-        for i in words.indices {
-            let sentence = words[i].sentence
-            let pause = features[i].pause >= config.pauseSeconds && i > 0
-            let begins = i == 0 || words[i - 1].sentence != sentence
-            let ends = i == words.count - 1 || words[i + 1].sentence != sentence
-            if pause && (span == nil || begins) { parts.append("…") }
-            if begins, let tag = tags[sentence] { parts.append("[\(tag)]") }
-            if let start = starts[i] { span = start }
-
-            let content = span?.level == 3 ? words[i].text.uppercased() : words[i].text
-            let escaped = content.replacingOccurrences(of: "*", with: "\\*")
-            let marks = String(repeating: "*", count: span?.level ?? 0)
-            if pause && span != nil && starts[i] == nil { parts.append("…") }
-            parts.append((starts[i] == nil ? "" : marks) + escaped + (span?.end == i ? marks : ""))
-            if span?.end == i { span = nil }
-            if ends && tags[sentence] != nil { parts.append("[/]") }
-        }
-        if config.summary, let peak = spans.max(by: { $0.level < $1.level }) {
-            let tone = tags[words[peak.start].sentence] ?? "neutral"
-            parts.insert("(tone: \(tone), peak intensity \(peak.level)/3)", at: 0)
+        var closing = ""
+        var end = -1
+        for (i, word) in words.enumerated() {
+            if i > 0 && features[i].pause >= config.pauseSeconds { parts.append("…") }
+            var opening = ""
+            if let span = starts[i] {
+                let score = polarity[word.sentence, default: 0]
+                let symbol = score >= config.polarityThreshold ? "!" : (score <= -config.polarityThreshold ? "^" : "*")
+                opening = String(repeating: symbol, count: span.level)
+                closing = opening
+                end = span.end
+            }
+            if i == end {
+                let split = punctuationStart(in: word.text)
+                parts.append(opening + escape(word.text[..<split]) + closing + escape(word.text[split...]))
+            } else {
+                parts.append(opening + (isCode(word.text) ? word.text : escape(word.text[...])))
+            }
         }
         let text = protectPrefix(parts.joined(separator: " "))
         if config.mode == .debug, let data = try? JSONEncoder().encode(scores),
