@@ -28,7 +28,7 @@ That works in Claude Code, Cursor, Devin, or any plain text box that accepts pas
 
 ## Why this exists
 
-I got the idea watching xQc build a Roblox game with an agent swarm. If he yells “this is *still* broken,” his swarm ought to know which word he leaned on. I built Meltdown with [Devin][devin] and a swarm of my own.
+I got the idea watching xQc build a Roblox game with an agent swarm. If he yells “this is *still* broken,” his swarm ought to know which word he leaned on.
 
 ## What's inside
 
@@ -62,5 +62,6 @@ No account or tracking. The Python tool may download a speech model on first use
 
 [MIT](LICENSE).
 
+Made with [Devin](https://devin.ai).
+
 [releases]: https://github.com/ccwilson10/meltdown/releases/latest
-[devin]: https://devin.ai
