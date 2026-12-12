@@ -45,13 +45,9 @@ See the [architecture notes](docs/architecture.md) or the [FAQ](docs/faq.md).
 
 ## Install
 
-When the Mac release is out, [download the DMG](https://github.com/ccwilson10/meltdown/releases/latest) and drag Meltdown to Applications. Once the tap is live, you can install it with Homebrew.
-
-```sh
-brew install --cask ccwilson10/meltdown/meltdown
-```
-
-To build it yourself, see the [contributor guide](CONTRIBUTING.md).
+- Build the Mac app from source on macOS 13 or later with the Xcode command line tools. From the clone, run `cd macos && bash bundle.sh && open dist/Meltdown.app`. The script signs the app locally without an Apple developer account. See the [Mac build guide](macos/README.md).
+- For the Python tool, install FFmpeg and Python 3.11 or later, then run `python -m pip install '.[moonshine]'` from the root of the clone. See the [CLI example](CONTRIBUTING.md#reference-cli-setup).
+- To try the format without installing either tool, [run the browser demo](web/).
 
 ## Use it
 
@@ -61,7 +57,7 @@ If you allow Accessibility access, Meltdown pastes for you. If not, press Comman
 
 ## Privacy
 
-The Mac app and Python tool process your speech on your device without an account or tracking. The Python tool may download a model on first use, and the Mac app can check for updates online, but neither sends your dictation.
+The Mac app and Python tool process your speech on your device without an account or tracking. The Python tool may download a model on first use, but neither tool sends your dictation.
 
 The [browser demo](web/) is separate. If you turn on voice input there, your browser may send speech to its speech service. See the [privacy notes](docs/privacy.md).
 
