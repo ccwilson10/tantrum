@@ -57,6 +57,38 @@ def test_grid_selects_best_eligible_settings(inputs, capsys):
     assert any(row["tone_f1"] == 1.0 for row in report["results"])
 
 
+def test_tone_tie_break_counts_missed_tones(inputs, capsys):
+    path, labels, runs = inputs
+    words = ["Fix.", "Retry.", "Wait."]
+    write_json(labels / "tones.json", {
+        "id": "tones", "words": words, "flat": False, "stressed": [],
+        "sentence_tones": ["annoyed", "firm", None],
+    })
+    for run in runs:
+        cutoff = run["settings"]["polarity_threshold"]
+        run["clips"][0]["sentence_tones"] = [None]
+        run["clips"][1]["sentence_tones"] = ["annoyed"]
+        run["clips"].append({
+            "id": "tones", "words": words, "levels": [0, 0, 0],
+            "sentence_tones": (
+                ["annoyed", "excited", None] if cutoff == 0.50 else ["annoyed", None, "excited"]
+            ),
+        })
+    write_json(path, runs)
+    assert main(["tune", str(path), str(labels)]) == 0
+    report = json.loads(capsys.readouterr().out)
+    defaults = {
+        "thresholds": [1.0, 1.75, 2.5], "max_marked_fraction": 0.25, "polarity_threshold": 0.40,
+    }
+    better = {**defaults, "polarity_threshold": 0.50}
+    assert report["selected"] == better
+    default_result = next(row for row in report["results"] if row["settings"] == defaults)
+    better_result = next(row for row in report["results"] if row["settings"] == better)
+    assert default_result["tone_f1"] == better_result["tone_f1"]
+    assert default_result["tone_mismatches"] == 2
+    assert better_result["tone_mismatches"] == 1
+
+
 def test_tune_without_qualifying_candidate(inputs, capsys):
     path, labels, runs = inputs
     for run in runs:
