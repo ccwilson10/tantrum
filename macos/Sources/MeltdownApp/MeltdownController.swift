@@ -423,7 +423,7 @@ final class MeltdownController: NSObject, NSApplicationDelegate, NSMenuDelegate 
         guard capture == nil else { return }
         let alert = NSAlert()
         alert.messageText = "Remove Meltdown data?"
-        alert.informativeText = "This resets the shortcut and setup and deletes the learned speaker baseline, including any legacy copy."
+        alert.informativeText = "This resets the shortcut and setup and deletes Meltdown’s local speaker baseline."
         alert.addButton(withTitle: "Cancel")
         alert.addButton(withTitle: "Remove Data")
         NSApp.activate(ignoringOtherApps: true)
@@ -431,8 +431,8 @@ final class MeltdownController: NSObject, NSApplicationDelegate, NSMenuDelegate 
         do {
             let service = SMAppService.mainApp
             if isLoginRegistered(service.status) { try service.unregister() }
-            for url in [legacyBaselineURL, baselineURL] where FileManager.default.fileExists(atPath: url.path) {
-                try FileManager.default.removeItem(at: url)
+            if FileManager.default.fileExists(atPath: baselineURL.path) {
+                try FileManager.default.removeItem(at: baselineURL)
             }
             for key in ["shortcut", "mode", "setupTested", "setupShown"] { prefs.removeObject(forKey: key) }
             shortcut = .standard
