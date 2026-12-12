@@ -71,6 +71,13 @@ test('Meltdown preserves phrase spans and guards generated command-like exciteme
   assert.equal(renderMeltdown(leading, 'excited'), ' !!!Keep!!! these words please');
 });
 
+test('literal exclamation marks remain separate from excitement delimiters', () => {
+  const words = tokenize('Please fix this now!'); words[3].level = 1;
+  assert.equal(renderMeltdown(words, 'excited'), 'Please fix this !now!\\!');
+  const phrase = tokenize('Please wow! okay keep these words as written'); phrase[1].level = 2; phrase[2].level = 2;
+  assert.equal(renderMeltdown(phrase, 'excited'), 'Please !!wow\\! okay!! keep these words as written');
+});
+
 test('relative loudness detects a loud word, not a uniformly loud utterance', () => {
   const segment = [{ text: 'please fix the broken login test right now', start: 0, end: 8 }];
   const samples = Array.from({ length: 80 }, (_, i) => ({ time: i / 10, db: i >= 30 && i < 40 ? -12 : -36 }));

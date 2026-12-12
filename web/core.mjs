@@ -37,7 +37,9 @@ export function renderMeltdown(words, tone = 'firm') {
     if (punctuation) phrase = phrase.slice(0, -punctuation.length);
     const symbol = tone === 'excited' ? '!' : tone === 'annoyed' || tone === 'angry' ? '^' : '*';
     const marks = symbol.repeat(level);
-    output += marks + phrase + marks + punctuation;
+    // Literal ! punctuation must not become another excitement delimiter.
+    const escapeLiteral = text => symbol === '!' ? text.replaceAll('!', '\\!') : text;
+    output += marks + escapeLiteral(phrase) + marks + escapeLiteral(punctuation);
     index = end;
   }
   if (/^[\/!#]/.test(output)) output = ' ' + output;

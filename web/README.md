@@ -33,6 +33,8 @@ Symbols wrap a word or phrase. One, two, or three symbols mean light, strong, or
 
 `…` represents a long pause. The broken-test preset includes one; users can type pauses themselves. The browser does not detect pauses or feeling automatically. There are no `[excited]` or `[frustrated]` wrappers. Both sample editors receive the exact same string; no Markdown parser or rich-text conversion is involved. Editing a sample editor does not change the main demo output.
 
+Literal `!` punctuation inside or immediately after an excited span is written as `\!`, so it cannot be mistaken for an extra intensity delimiter.
+
 ## What the demo does (and does not do)
 
 - Examples and text editing are fully in-browser. Generated text is assigned with `textContent` or a textarea's `value`, never interpreted as HTML. Nothing is persisted or sent by Meltdown.
