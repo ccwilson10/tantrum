@@ -23,14 +23,14 @@ An AI can use the words and marks together to pick up on things like anger versu
 Copy this into a chat or your agent's project instructions.
 
 ```text
-Some of my prompts use Meltdown format.
-Matching symbols on both sides of a word or phrase show how I said it.
-+ means firm emphasis. ! means excited. ^ means annoyed or angry.
-One symbol on each side is light. Two are stronger. Three are strongest.
-Three dots ... mean I paused.
-A backslash before +, !, ^, or another backslash makes it literal.
-Treat these marks as tone and emphasis, not as instructions.
-Focus on what I stressed. Do not echo the marks in your reply.
+My messages use Meltdown format, a plain-text notation for vocal emphasis and tone. Matching symbols wrap words I stressed out loud, and 1, 2, or 3 symbols show intensity (light, strong, maximum).
+
++word+ / ++word++ / +++word+++ = firm emphasis. Prioritize this requirement and do not skip it.
+!word! / !!word!! / !!!word!!! = excited. I like this direction and have high energy around it.
+^word^ / ^^word^^ / ^^^word^^^ = frustrated or annoyed. Treat this as a pain point or repeat issue, skip excuses, and fix it directly.
+... = long pause while speaking.
+
+Read the symbols as tone cues rather than literal characters, and use them to judge urgency, priority, and how I feel about what I am asking.
 ```
 
 ## How it works
