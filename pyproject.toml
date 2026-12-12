@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "meltdown"
+version = "0.1.0"
+description = "Turn speech into text with lightweight markup for how it was said"
+requires-python = ">=3.11"
+license = "MIT"
+dependencies = ["numpy>=1.26", "vaderSentiment>=3.3.2"]
+
+[project.optional-dependencies]
+moonshine = ["moonshine-voice>=0.1.6,<0.2"]
+whisper = ["faster-whisper>=1.1,<2"]
+test = ["pytest>=8"]
+
+[project.scripts]
+meltdown = "meltdown.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["meltdown*"]
+
+[tool.setuptools.package-data]
+meltdown = ["py.typed", "sample.wav"]
