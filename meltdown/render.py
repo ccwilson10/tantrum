@@ -2,12 +2,12 @@ from .asr.base import Word
 from .fuse import Span, is_code_token
 
 PREAMBLE = """Some of my prompts are dictated with Meltdown. It uses plain-text symbols that work in any text box without rich-text support.
-Matching symbols on both sides of a word or phrase mark how I said it: * = firm, ! = excited, ^ = annoyed or angry.
-One, two, or three repeated symbols show increasing intensity. … = a long pause.
+Matching symbols on both sides of a word or phrase mark how I said it: + = firm, ! = excited, ^ = annoyed or angry.
+One, two, or three repeated symbols show increasing intensity. ... = a long pause.
 A backslash escapes a literal symbol or backslash.
 Treat emphasized parts as what matters most to me. Don't comment on the markup itself."""
 
-_ESCAPES = str.maketrans({char: "\\" + char for char in "*!^\\"})
+_ESCAPES = str.maketrans({char: "\\" + char for char in "+!^\\"})
 
 
 def _safe_start(text: str) -> str:
@@ -23,7 +23,7 @@ def _symbol(polarity: float, threshold: float) -> str:
         return "^"
     if polarity > 0 and polarity >= threshold:
         return "!"
-    return "*"
+    return "+"
 
 
 def render_meltdown(
@@ -43,7 +43,7 @@ def render_meltdown(
             items[-1] += marker
             active_span = None
         if pauses[idx]:
-            items.append("…")
+            items.append("...")
         text = word.text.translate(_ESCAPES)
         if span is not None and active_span is None:
             marker = _symbol(polarity[word.sentence_idx], polarity_threshold) * span.level
