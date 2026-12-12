@@ -8,7 +8,7 @@ from .json_io import read_json, write_json
 
 AGENTS = {"claude-code": "Claude Code", "cursor": "Cursor", "devin": "Devin"}
 VARIANTS = ("plain", "marked")
-FORMAT = "meltdown-wrapped-v1"
+FORMAT = "meltdown-wrapped-v2"
 
 
 def load_prompts():
@@ -32,7 +32,7 @@ def submission_sheets(output_dir):
         if agent == "devin":
             steps.append(
                 "Paste this sample into the composer without sending it: "
-                "**check** … !!works!! ^^still broken^^. Verify that * ! ^ … remain literal "
+                "++check++ ... !!works!! ^^still broken^^. Verify that + ! ^ ... remain literal "
                 "characters, not formatting, then clear the composer. "
                 "Record true or false in literal_markup; report a failure even if you continue."
             )
@@ -136,5 +136,5 @@ def summarize(packet_path, key_path):
         for name, count in rows
     )
     status = "passed" if key["devin_literal_markup"] else "failed"
-    lines.extend(("", f"Devin composer literal Meltdown symbol check (* ! ^ …): {status}."))
+    lines.extend(("", f"Devin composer literal Meltdown symbol check (+ ! ^ ...): {status}."))
     return "\n".join(lines)
