@@ -1,14 +1,10 @@
 # Meltdown
 
-Expressive transcription for agents.
-
-I got the idea for Meltdown watching xQc build a Roblox game with agent swarms. Such passionate, enthusiastic prompting was reduced to plain text. I wanted the agents to know he was screaming with the excitement of a general cornering an enemy commander.
-
-So I made a plain text format for emotions. I think `this is +++still+++ broken` tells an agent something `this is still broken` doesn't. The agent has already had a go at fixing it, and the fix didn't work.
+Meltdown turns speech into text and marks emphasis, tone, and pauses. I got the idea watching xQc build a Roblox game with agent swarms.
 
 ## Meltdown format
 
-Put the same marks on both sides of a word or phrase. It's pseudo Markdown, except the marks are meant to stay visible so agents can read them as plain text. You can type them in a chat box or terminal without a rich text editor. One mark on each side is a little, two is more, and three is a lot.
+Meltdown uses pseudo Markdown that works in plain text. Put one to three matching marks on each side of a word or phrase to show how strongly you said it.
 
 | How you said it | A little | More | A lot |
 | --- | --- | --- | --- |
@@ -20,7 +16,7 @@ Three dots (`...`) are a long pause.
 
 ## Teach your agent
 
-Paste this into your chat or your agent's project instructions so it knows what the marks mean.
+Paste this into your chat or project instructions.
 
 ```text
 My messages use Meltdown format, a plain-text notation for vocal emphasis and tone. Matching symbols wrap words I stressed out loud, and 1, 2, or 3 symbols show intensity (light, strong, maximum).
@@ -35,13 +31,7 @@ Read the symbols as tone cues rather than literal characters, and use them to ju
 
 ## Transcription
 
-Typing the marks yourself is one thing, but the idea was to pick up anger, excitement, and emphasis from the recording itself. How loud you get relative to the rest of what you're saying, how your pace and pitch change, and whether the words sound positive or negative can all help Meltdown decide which marks to use.
-
-That became Meltdown for Mac, a tiny, free, open source app that runs locally. It uses Apple Speech to transcribe English on your Mac and a small word list and a few rules to estimate tone. Then it pastes the text where you were working.
-
-The Python tool uses Moonshine Streaming tiny by default or `faster-whisper` if you prefer. It uses VADER to score the sentiment of the words. Both the Mac app and the Python tool measure volume, pitch, and timing directly from the audio without another model.
-
-See the [architecture notes](docs/architecture.md) or the [FAQ](docs/faq.md).
+The Mac app uses Apple Speech to transcribe English on your device, then checks the words against a list and rules to estimate tone. The Python tool uses Moonshine Streaming tiny by default or `faster-whisper`, and uses VADER to score the words. Both measure volume, pitch, and timing from the audio.
 
 ## Install
 
@@ -51,15 +41,11 @@ See the [architecture notes](docs/architecture.md) or the [FAQ](docs/faq.md).
 
 ## Use it
 
-Open Meltdown and allow Microphone and Speech Recognition access. Click where you want the text, then hold Option and Space while you talk and let go when you're done.
-
-If you allow Accessibility access, Meltdown pastes for you. If not, press Command and V.
+Allow Microphone and Speech Recognition access. Click where you want the text and hold Option and Space while you talk. When you let go, Meltdown pastes if it has Accessibility access. Otherwise, press Command and V.
 
 ## Privacy
 
-The Mac app and Python tool process your speech on your device without an account or tracking. The Python tool may download a model on first use, but neither tool sends your dictation.
-
-The [browser demo](web/) is separate. If you turn on voice input there, your browser may send speech to its speech service. See the [privacy notes](docs/privacy.md).
+The Mac app and Python tool keep speech on your device. The Python tool may download a model on first use. The browser demo's optional voice input may send speech to your browser's speech service. See the [privacy notes](docs/privacy.md).
 
 ## License
 
